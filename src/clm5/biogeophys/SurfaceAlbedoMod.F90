@@ -9,6 +9,7 @@ module SurfaceAlbedoMod
   ! !PUBLIC TYPES:
   use shr_kind_mod      , only : r8 => shr_kind_r8
   use shr_log_mod       , only : errMsg => shr_log_errMsg
+  use shr_const_mod     , only : SHR_CONST_PI
   use decompMod         , only : bounds_type
   use landunit_varcon   , only : istsoil, istcrop, istdlak
   use clm_varcon        , only : grlnd, namep
@@ -63,8 +64,6 @@ module SurfaceAlbedoMod
   ! Coefficient for calculating ice "fraction" for lake surface albedo
   ! From D. Mironov (2010) Boreal Env. Research
   real(r8), parameter :: calb = 95.6_r8   
-
-  real(r8), parameter :: Pi = 3.14159265359_r8   
 
   !
   ! !PRIVATE DATA MEMBERS:
@@ -345,15 +344,14 @@ contains
           ftdd          =>    surfalb_inst%ftdd_patch             , & ! Output:  [real(r8) (:,:) ]  down direct flux below canopy per unit direct flux
           ftid          =>    surfalb_inst%ftid_patch             , & ! Output:  [real(r8) (:,:) ]  down diffuse flux below canopy per unit direct flux
           ftii          =>    surfalb_inst%ftii_patch             , & ! Output:  [real(r8) (:,:) ]  down diffuse flux below canopy per unit diffuse flux
-          
-		  ! for nadir viewing
-		  refd	 	    =>    surfalb_inst%refd_patch          	  , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit direct beam flux)
-		  refi	 	    =>    surfalb_inst%refi_patch         	  , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit diffuse beam flux)
-		  refd_can 	    =>    surfalb_inst%refd_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-	      refi_can 	    =>    surfalb_inst%refi_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
-		  refd_gr       =>    surfalb_inst%refd_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-	      refi_gr       =>    surfalb_inst%refi_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
-          ftnn          =>    surfalb_inst%ftnn_patch             , & ! Output: [real(r8) (:,:) ]  transmittance of nadir flux 
+          ! for nadir viewing
+          refd          =>    surfalb_inst%refd_patch             , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit direct beam flux)
+          refi          =>    surfalb_inst%refi_patch             , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit diffuse beam flux)
+          refd_can      =>    surfalb_inst%refd_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+          refi_can      =>    surfalb_inst%refi_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+          refd_gr       =>    surfalb_inst%refd_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+          refi_gr       =>    surfalb_inst%refi_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+          ftnn          =>    surfalb_inst%ftnn_patch             , & ! Output: [real(r8) (:,:) ]  transmittance of nadir flux
           ftin          =>    surfalb_inst%ftin_patch             , & ! Output:  [real(r8) (:,:) ]  down diffuse flux below canopy per unit nadir flux
 
           flx_absdv     =>    surfalb_inst%flx_absdv_col          , & ! Output:  [real(r8) (:,:) ]  direct flux absorption factor (col,lyr): VIS [frc]
@@ -424,14 +422,14 @@ contains
           ftid(p,ib) = 0._r8
           ftii(p,ib) = 0._r8
           ! for nadir viewing
-		  refd(p,ib) = 1._r8
-		  refi(p,ib) = 1._r8
-		  refd_can(p,ib) = 0._r8
-		  refi_can(p,ib) = 0._r8
-		  refd_gr(p,ib) = 1._r8
-		  refi_gr(p,ib) = 1._r8
-		  ftnn(p,ib) = 0._r8
-          ftin(p,ib) = 0._r8
+          refd(p,ib)     = 1._r8
+          refi(p,ib)     = 1._r8
+          refd_can(p,ib) = 0._r8
+          refi_can(p,ib) = 0._r8
+          refd_gr(p,ib)  = 1._r8
+          refi_gr(p,ib)  = 1._r8
+          ftnn(p,ib)     = 0._r8
+          ftin(p,ib)     = 0._r8
 
        end do
 
@@ -994,13 +992,13 @@ contains
           albd(p,ib)     = albgrd(c,ib)
           albi(p,ib)     = albgri(c,ib)
           ! for nadir viewing
-		  refd(p,ib) = albgrd(c,ib)
-		  refi(p,ib) = albgri(c,ib)
-		  refd_can(p,ib) = 0._r8
-		  refi_can(p,ib) = 0._r8
-		  refd_gr(p,ib) = albgrd(c,ib)
-		  refi_gr(p,ib) = albgri(c,ib)
-		  ftnn(p,ib) = 1._r8
+          refd(p,ib)     = albgrd(c,ib)
+          refi(p,ib)     = albgri(c,ib)
+          refd_can(p,ib) = 0._r8
+          refi_can(p,ib) = 0._r8
+          refd_gr(p,ib)  = albgrd(c,ib)
+          refi_gr(p,ib)  = albgri(c,ib)
+          ftnn(p,ib)     = 1._r8
           ftin(p,ib)     = 0._r8
 
           if (use_SSRE) then
@@ -1216,28 +1214,27 @@ contains
      real(r8) :: extkn                                             ! nitrogen allocation coefficient
      logical  :: lSFonly                                           ! Local version of SFonly (Snow Free) flag
      ! for nadir viewing
-     real(r8) :: h11,h12,h13,h14,h15	! temporary
-     real(r8) :: s3,s4 					! temporary
-     real(r8) :: vw,vv,vu 				! temporary
-	 real(r8) :: vbetad           		! for viewing angle: upscatter parameter for diffuse radiation
-     real(r8) :: vbetadl          		! for viewing angle: betai for leaves
-	 !! currently only for nadir !!
-	 real(r8) :: vcosz					! cosine viewing zenith angle (nadir = 1)
-     real(r8) :: vgdir(bounds%begp:bounds%endp)    ! leaf projection in viewing direction (0 to 1)
-     real(r8) :: vtwostext(bounds%begp:bounds%endp)! optical depth of viewing direction per unit leaf area
-	 real(r8) :: vtemp1                                             ! temporary
-     real(r8) :: vtemp0    (bounds%begp:bounds%endp)                ! temporary
-     real(r8) :: vtemp2	   (bounds%begp:bounds%endp)                ! temporary
-	 real(r8) :: vasu              		! viewing angle: single scattering albedo
-	 real(r8) :: tmp10,tmp11,tmp12									! temporary
-	 real(r8) :: rhosn,rhosnl,tausn,tausnl					! adjust leaf reflectance for snow
-     real(r8) :: t2                                                 ! temporary
-	 real(r8) :: vb,vc1,vd,vd1,vd2,vf,vh,vh1,vh2,vh3,vh4,vh5,vh6,vsigma  ! temporary
+     real(r8) :: h11,h12,h13,h14,h15                               ! temporary
+     real(r8) :: s3,s4                                             ! temporary
+     real(r8) :: vw,vv,vu                                          ! temporary
+     real(r8) :: vbetad                                            ! for viewing angle: upscatter parameter for diffuse radiation
+     real(r8) :: vbetadl                                           ! for viewing angle: betai for leaves
+     ! currently only for nadir viewing (vcosz = 1)
+     real(r8) :: vcosz                                             ! cosine viewing zenith angle (nadir = 1)
+     real(r8) :: vgdir(bounds%begp:bounds%endp)                    ! leaf projection in viewing direction (0 to 1)
+     real(r8) :: vtwostext(bounds%begp:bounds%endp)                ! optical depth of viewing direction per unit leaf area
+     real(r8) :: vtemp1                                            ! temporary
+     real(r8) :: vtemp0(bounds%begp:bounds%endp)                   ! temporary
+     real(r8) :: vtemp2(bounds%begp:bounds%endp)                   ! temporary
+     real(r8) :: vasu                                              ! viewing angle: single scattering albedo
+     real(r8) :: tmp10,tmp11,tmp12                                 ! temporary
+     real(r8) :: rhosn,rhosnl,tausn,tausnl                         ! adjust leaf reflectance for snow
+     real(r8) :: t2                                                ! temporary
+     real(r8) :: vb,vc1,vd,vd1,vd2,vf,vh,vh1,vh2,vh3,vh4,vh5,vh6,vsigma  ! temporary
      real(r8) :: vtmp0,vtmp1,vtmp2,vtmp3,vtmp4,vtmp5,vtmp6,vtmp7,vtmp8,vtmp9 ! temporary
-     real(r8) :: vp1,vp2,vp3,vp4,vu1,vu2,vu3   						! temporary
-     real(r8) :: cosl 										! temporary
-     real(r8) :: gamma 		 										! temporary
-!rl viewing $$$$	 
+     real(r8) :: vp1,vp2,vp3,vp4,vu1,vu2,vu3                       ! temporary
+     real(r8) :: cosl                                              ! temporary
+     real(r8) :: gamma                                             ! temporary
 
      !-----------------------------------------------------------------------
 
@@ -1298,17 +1295,17 @@ contains
           albdSF       =>    surfalb_inst%albdSF_patch           , & ! Output: [real(r8) (:,:) ]  Snow Free surface albedo (direct)
           albiSF       =>    surfalb_inst%albiSF_patch           , & ! Output: [real(r8) (:,:) ]  Snow Free surface albedo (diffuse)
           ! for nadir viewing
-		  refd	 	   =>    surfalb_inst%refd_patch         	 , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit direct beam flux)
-		  refi	 	   =>    surfalb_inst%refi_patch         	 , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit diffuse beam flux)
-		  refd_can 	   =>    surfalb_inst%refd_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-	      refi_can 	   =>    surfalb_inst%refi_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
-		  refd_gr      =>    surfalb_inst%refd_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-	      refi_gr      =>    surfalb_inst%refi_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+          refd         =>    surfalb_inst%refd_patch             , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit direct beam flux)
+          refi         =>    surfalb_inst%refi_patch             , & ! Output: [real(r8) (:,:) ]  Flux scattered at nadir above canopy (per unit diffuse beam flux)
+          refd_can     =>    surfalb_inst%refd_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+          refi_can     =>    surfalb_inst%refi_can_patch         , & ! Output: [real(r8) (:,:) ]  Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+          refd_gr      =>    surfalb_inst%refd_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+          refi_gr      =>    surfalb_inst%refi_gr_patch          , & ! Output: [real(r8) (:,:) ]  Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
 
-          ftnn         =>    surfalb_inst%ftnn_patch              , & ! Output: [real(r8) (:,:) ]  transmittance of nadir flux 
-          tii          =>    surfalb_inst%tii_patch            	 , & ! Output:  [real(r8) (:,:) ]  																								   
+          ftnn         =>    surfalb_inst%ftnn_patch             , & ! Output: [real(r8) (:,:) ]  transmittance of nadir flux
+          tii          =>    surfalb_inst%tii_patch              , & ! Output: [real(r8) (:,:) ]  unscattered diffuse transmittance
           ftin         =>    surfalb_inst%ftin_patch               & ! Output: [real(r8) (:,:) ]  down diffuse flux below canopy per unit direct flx
-		  
+
    )
 
     ! Calculate two-stream parameters that are independent of waveband:
@@ -1337,10 +1334,10 @@ contains
        temp1 = phi1*cosz
        temp2(p) = ( 1._r8 - temp1/temp0(p) * log((temp1+temp0(p))/temp1) )
        ! for nadir viewing
-	   vcosz = 1._r8
-	   vgdir(p) = phi1 + phi2*vcosz
-	   vtwostext(p) = vgdir(p)/vcosz
-	   vtemp0(p) = max(vgdir(p) + phi2*vcosz,1.e-6_r8)
+       vcosz = 1._r8
+       vgdir(p) = phi1 + phi2*vcosz
+       vtwostext(p) = vgdir(p)/vcosz
+       vtemp0(p) = max(vgdir(p) + phi2*vcosz,1.e-6_r8)
        vtemp1 = phi1*vcosz
        vtemp2(p) = ( 1._r8 - vtemp1/vtemp0(p) * log((vtemp1+vtemp0(p))/vtemp1) )
 
@@ -1373,18 +1370,17 @@ contains
    ! fabi_sha   - Shaded portion of fabi
    ! fabi_sun_z - absorbed sunlit leaf diffuse PAR (per unit sunlit lai+sai) for each canopy layer
    ! fabi_sha_z - absorbed shaded leaf diffuse PAR (per unit shaded lai+sai) for each canopy layer
-!rl viewing ****   
+
    ! ------------------
    ! Viewing direction
    ! ------------------
-   ! refd 		- Flux scattered at nadir above canopy (per unit direct beam flux)
-   ! refi 		- Flux scattered at nadir above canopy (per unit diffuse beam flux)
-   ! refd_can 	- Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-   ! refi_can 	- Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
-   ! refd_gr 	- Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
-   ! refi_gr 	- Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+   ! refd       - Flux scattered at nadir above canopy (per unit direct beam flux)
+   ! refi       - Flux scattered at nadir above canopy (per unit diffuse beam flux)
+   ! refd_can   - Canopy contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+   ! refi_can   - Canopy contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
+   ! refd_gr    - Ground contribution to flux scattered at nadir above canopy (per unit direct beam flux)
+   ! refi_gr    - Ground contribution to flux scattered at nadir above canopy (per unit diffuse beam flux)
    ! ftin       - Downward scattered flux below canopy (per unit nadir beam flux)
-!rl viewing $$$$
    ! Set status of snowveg_flag
    snowveg_onrad = IsSnowvegFlagOnRad()
 
@@ -1408,8 +1404,8 @@ contains
           ! for nadir viewing
           vasu = 0.5_r8*omegal*vgdir(p)/vtemp0(p) *vtemp2(p)
           vbetadl = (1._r8+avmu(p)*vtwostext(p))/(omegal*avmu(p)*vtwostext(p))*vasu
-		  rhosnl = rho(p,ib)
-		  tausnl = tau(p,ib)
+          rhosnl = rho(p,ib)
+          tausnl = tau(p,ib)
 
           if ( lSFonly .or. ( (.not. snowveg_onrad) .and. (t_veg(p) > tfrz) ) ) then
              ! Keep omega, betad, and betai as they are (for Snow free case or
@@ -1418,9 +1414,9 @@ contains
              tmp1 = betadl
              tmp2 = betail
              ! for nadir viewing
-			 tmp10 = vbetadl
-			 tmp11 = rhosnl
-			 tmp12 = tausnl
+             tmp10 = vbetadl
+             tmp11 = rhosnl
+             tmp12 = tausnl
 
           else
              ! Adjust omega, betad, and betai for intercepted snow
@@ -1429,18 +1425,18 @@ contains
                 tmp1 = ( (1._r8-fcansno(p))*omegal*betadl + fcansno(p)*omegas(ib)*betads ) / tmp0
                 tmp2 = ( (1._r8-fcansno(p))*omegal*betail + fcansno(p)*omegas(ib)*betais ) / tmp0
                 ! for nadir viewing
-				tmp10 = ( (1._r8-fcansno(p))*omegal*vbetadl + fcansno(p)*omegas(ib)*betads ) / tmp0
-				tmp11 = ( (1._r8-fcansno(p))*rhosnl + fcansno(p)*omegas(ib))
-				tmp12 = ( (1._r8-fcansno(p))*tausnl )
+                tmp10 = ( (1._r8-fcansno(p))*omegal*vbetadl + fcansno(p)*omegas(ib)*betads ) / tmp0
+                tmp11 = ( (1._r8-fcansno(p))*rhosnl + fcansno(p)*omegas(ib))
+                tmp12 = ( (1._r8-fcansno(p))*tausnl )
 
              else
                 tmp0 =   (1._r8-fwet(p))*omegal        + fwet(p)*omegas(ib)
                 tmp1 = ( (1._r8-fwet(p))*omegal*betadl + fwet(p)*omegas(ib)*betads ) / tmp0
                 tmp2 = ( (1._r8-fwet(p))*omegal*betail + fwet(p)*omegas(ib)*betais ) / tmp0
                 ! for nadir viewing
-				tmp10 = ( (1._r8-fwet(p))*omegal*vbetadl + fwet(p)*omegas(ib)*betads ) / tmp0
-				tmp11 = ( (1._r8-fwet(p))*rhosnl + fwet(p)*omegas(ib))
-				tmp12 = ( (1._r8-fwet(p))*tausnl )
+                tmp10 = ( (1._r8-fwet(p))*omegal*vbetadl + fwet(p)*omegas(ib)*betads ) / tmp0
+                tmp11 = ( (1._r8-fwet(p))*rhosnl + fwet(p)*omegas(ib))
+                tmp12 = ( (1._r8-fwet(p))*tausnl )
 
              end if
           end if  ! end Snow free
@@ -1449,9 +1445,9 @@ contains
           betad = tmp1
           betai = tmp2
           ! for nadir viewing
-		  vbetad = tmp10
-		  rhosn = tmp11
-		  tausn = tmp12
+          vbetad = tmp10
+          rhosn = tmp11
+          tausn = tmp12
 
           ! Common terms
 
@@ -1483,7 +1479,7 @@ contains
           t2 = min(vtwostext(p)*(elai(p)+esai(p)), 40._r8)
           s3 = exp(-t2)
           ftnn(p,ib) = s3
-	  
+
           ! Direct beam
           if ( .not. lSFonly )then
              u1 = b - c1/albgrd(c,ib)
@@ -1512,7 +1508,7 @@ contains
           tmp9 = ( u3 - tmp8*(u2-tmp0) ) * s2
           h5 = - ( tmp8*tmp4/s1 + tmp9 ) / d2
           h6 = ( tmp8*tmp5*s1 + tmp9 ) / d2
-		  ! nair viewing
+          ! for nadir viewing
           vb = 1._r8 - omega(p,ib) + omega(p,ib)*betai
           vc1 = omega(p,ib)*betai
           vtmp0 = avmu(p)*vtwostext(p)
@@ -1525,14 +1521,14 @@ contains
           vp2 = vb - avmu(p)*vh
           vp3 = vb + vtmp0
           vp4 = vb - vtmp0
-		  t2 = min(vh*(elai(p)+esai(p)), 40._r8)
+          t2 = min(vh*(elai(p)+esai(p)), 40._r8)
           s4 = exp(-t2)
-		  if ( .not. lSFonly )then
-             vu1 = vb - vc1/albgrd(c,ib)  !!!!! albgrd varies with viewing angle for Unfrozen lake 
+          if ( .not. lSFonly )then
+             vu1 = vb - vc1/albgrd(c,ib)  ! note: albgrd varies with viewing angle for unfrozen lakes
              vu2 = vb - vc1*albgrd(c,ib)
              vu3 = vf + vc1*albgrd(c,ib)
           else
-             ! Snow Free (SF) only 
+             ! Snow Free (SF) only
              ! albsod instead of albgrd here:
              vu1 = vb - vc1/albsod(c,ib)
              vu2 = vb - vc1*albsod(c,ib)
@@ -1554,12 +1550,11 @@ contains
           vtmp9 = ( vu3 - vtmp8*(vu2-vtmp0) ) * s3
           vh5 = - ( vtmp8*vtmp4/s4 + vtmp9 ) / vd2
           vh6 = ( vtmp8*vtmp5*s4 + vtmp9 ) / vd2
-!
           if ( .not. lSFonly )then
             albd(p,ib) = h1/sigma + h2 + h3
             ftid(p,ib) = h4*s2/sigma + h5*s1 + h6/s1
-            ! for narid viewing	 				
-			ftin(p,ib) = vh4*s3/vsigma + vh5*s4 + vh6/s4
+            ! for nadir viewing
+            ftin(p,ib) = vh4*s3/vsigma + vh5*s4 + vh6/s4
 
             ftdd(p,ib) = s2
             fabd(p,ib) = 1._r8 - albd(p,ib) - (1._r8-albgrd(c,ib))*ftdd(p,ib) - (1._r8-albgri(c,ib))*ftid(p,ib)
@@ -1601,23 +1596,23 @@ contains
           h9 = tmp4 / (d2*s1)
           h10 = (-tmp5*s1) / d2
 
-          ! for narid viewing	
-		  cosl = (1._r8 + chil(p))/2._r8
-		  cosz = max(0.001_r8, coszen(p))
-		  if ((acos(cosl)+acos(cosz)) < Pi/2._r8)then
-		  vw = rhosn * cosl **2 
-		  else
-		  gamma = acos(-1._r8/tan(acos(cosl))/tan(acos(cosz)))
-		  vw = 1._r8/Pi*(cosl**2*(gamma*omega(p,ib)-Pi*tausn)+sin(gamma)*tan(acos(cosz))*cosl*sin(acos(cosl))*omega(p,ib))
-		  end if
-		  vv = omega(p,ib) * vtwostext(p) * (1._r8 - vbetad)
-		  vu = omega(p,ib) * vtwostext(p) * vbetad
-		  h11 = vw + vv * h1 / sigma + vu * h4 / sigma 
-		  h12 = vv * h2 + vu * h5 
-		  h13 = vv * h3 + vu * h6
-		  h14 = vv * h7 + vu * h9
-		  h15 = vv * h8 + vu * h10
-   
+          ! for nadir viewing
+          cosl = (1._r8 + chil(p))/2._r8
+          cosz = max(0.001_r8, coszen(p))
+          if ((acos(cosl)+acos(cosz)) < SHR_CONST_PI/2._r8) then
+             vw = rhosn * cosl**2
+          else
+             gamma = acos(-1._r8/tan(acos(cosl))/tan(acos(cosz)))
+             vw = 1._r8/SHR_CONST_PI*(cosl**2*(gamma*omega(p,ib)-SHR_CONST_PI*tausn)+sin(gamma)*tan(acos(cosz))*cosl*sin(acos(cosl))*omega(p,ib))
+          end if
+          vv = omega(p,ib) * vtwostext(p) * (1._r8 - vbetad)
+          vu = omega(p,ib) * vtwostext(p) * vbetad
+          h11 = vw + vv * h1 / sigma + vu * h4 / sigma
+          h12 = vv * h2 + vu * h5
+          h13 = vv * h3 + vu * h6
+          h14 = vv * h7 + vu * h9
+          h15 = vv * h8 + vu * h10
+
   
           ! Final Snow Free albedo
           if ( lSFonly )then
@@ -1643,9 +1638,10 @@ contains
   
             ! Sun/shade big leaf code uses only one layer, with canopy integrated values from above
             ! and also canopy-integrated scaling coefficients
+  
             ! for nadir viewing
             ! Radiation at viewing angle
-           
+
             if (abs(vtwostext(p) - h) < 1.e-6_r8) then
                refd_can(p,ib) = h11*(1._r8 - s2*s3)/(twostext(p) + vtwostext(p)) &
                               + h12*(1._r8 - s1*s3)/(h + vtwostext(p)) &
@@ -1661,12 +1657,12 @@ contains
             end if
 
             ! Ground
-			refd_gr(p,ib) = (s2 * albgrd(c,ib) + ftid(p,ib) * albgri(c,ib)) * s3 ! Direct Ground
-			refi_gr(p,ib) = ftii(p,ib) * albgri(c,ib) * s3 ! Diffuse Ground
-			
-			refd(p,ib) = refd_can(p,ib) + refd_gr(p,ib)
-			refi(p,ib) = refi_can(p,ib) + refi_gr(p,ib)
-   
+            refd_gr(p,ib) = (s2 * albgrd(c,ib) + ftid(p,ib) * albgri(c,ib)) * s3 ! Direct Ground
+            refi_gr(p,ib) = ftii(p,ib) * albgri(c,ib) * s3 ! Diffuse Ground
+
+            refd(p,ib) = refd_can(p,ib) + refd_gr(p,ib)
+            refi(p,ib) = refi_can(p,ib) + refi_gr(p,ib)
+
             if (ib == 1) then
                if (nlevcan == 1) then
   
@@ -1679,16 +1675,14 @@ contains
                   fabi_sun_z(p,1) = fabi_sun(p,ib) / (fsun_z(p,1)*laisum)
                   fabd_sha_z(p,1) = fabd_sha(p,ib) / ((1._r8 - fsun_z(p,1))*laisum)
                   fabi_sha_z(p,1) = fabi_sha(p,ib) / ((1._r8 - fsun_z(p,1))*laisum)
-
   
                   ! leaf to canopy scaling coefficients
                   extkn = 0.30_r8
-				  extkb = twostext(p)
+                  extkb = twostext(p)
                   vcmaxcintsun(p) = (1._r8 - exp(-(extkn+extkb)*elai(p))) / (extkn + extkb)
                   vcmaxcintsha(p) = (1._r8 - exp(-extkn*elai(p))) / extkn - vcmaxcintsun(p)
-
                   if (elai(p)  >  0._r8) then
-				    vcmaxcintsun(p) = vcmaxcintsun(p) / (fsun_z(p,1)*elai(p))
+                    vcmaxcintsun(p) = vcmaxcintsun(p) / (fsun_z(p,1)*elai(p))
                     vcmaxcintsha(p) = vcmaxcintsha(p) / ((1._r8 - fsun_z(p,1))*elai(p))
                   else
                     vcmaxcintsun(p) = 0._r8
@@ -1701,9 +1695,9 @@ contains
                      ! Cumulative lai+sai at center of layer
   
                      if (iv == 1) then
-                       laisum = 0.5_r8 * (tlai_z(p,iv)+tsai_z(p,iv))
+                        laisum = 0.5_r8 * (tlai_z(p,iv)+tsai_z(p,iv))
                      else
-                       laisum = laisum + 0.5_r8 * ((tlai_z(p,iv-1)+tsai_z(p,iv-1))+(tlai_z(p,iv)+tsai_z(p,iv)))
+                        laisum = laisum + 0.5_r8 * ((tlai_z(p,iv-1)+tsai_z(p,iv-1))+(tlai_z(p,iv)+tsai_z(p,iv)))
                      end if
   
                      ! Coefficients s1 and s2 depend on cumulative lai+sai. s2 is the sunlit fraction
@@ -1827,7 +1821,7 @@ contains
   
                      fabi_sun_z(p,iv) = fabi_sun_z(p,iv) / fsun_z(p,iv)
                      fabi_sha_z(p,iv) = fabi_sha_z(p,iv) / (1._r8 - fsun_z(p,iv))
-					 
+  
                   end do ! end of iv loop
                end if ! nlevcan
             end if   ! first band
