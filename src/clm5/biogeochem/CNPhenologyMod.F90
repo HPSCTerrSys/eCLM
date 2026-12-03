@@ -15,7 +15,6 @@ module CNPhenologyMod
   use shr_sys_mod                     , only : shr_sys_flush
   use decompMod                       , only : bounds_type
   use clm_varpar                      , only : numpft, nlevdecomp_full
-  use clm_varctl                      , only : debug_covercrop  ! tboas-fix
   use clm_varctl                      , only : manure_nh4_frac  ! tboas-fix
   use clm_varctl                      , only : iulog, use_cndv, use_cfert, manure_CN_ratio, &
        manure_freq_years, manure_apply_month, manure_apply_day  ! tboas
@@ -2405,9 +2404,6 @@ contains
                     (gdd020(p)            /= spval                  .and. &
                     gdd020(p)             >= gddmin(ivt(p)))) then
 
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*) 'planting winter crop'
-                  end if
                   cumvd(p)       = 0._r8
                   hdidx(p)       = 0._r8
                   vf(p)          = 0._r8
@@ -2459,9 +2455,6 @@ contains
                     gdd020(p)  /= spval                   .and. &
                     gdd020(p)  >= gddmin(ivt(p))) then
 
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*) 'planting winter crop'
-                  end if
                   cumvd(p)       = 0._r8
                   hdidx(p)       = 0._r8
                   vf(p)          = 0._r8
@@ -2881,9 +2874,6 @@ contains
                   ! Winter crops are handled by Oct 1 switch
                endif
                if (tlai(p) > 0._r8) then ! plant had emerged before harvest
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*)  'plant emerged'
-                  end if
                   offset_flag(p) = 1._r8
                   offset_counter(p) = dt
                else                      ! plant never emerged from the ground
@@ -3420,9 +3410,6 @@ contains
            accfsurv(p) = 1._r8
            countfsurv(p) = 1._r8
            wdd(p) =0._r8
-           if (debug_covercrop) then   ! tboas-fix
-              write (iulog,*)  'subroutine coldtolerance ending'
-           end if
        end if
 
     end associate

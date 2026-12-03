@@ -12,7 +12,6 @@ module CNBalanceCheckMod
   use abortutils                      , only : endrun
   use clm_varctl                      , only : iulog, use_nitrif_denitrif
   use clm_varctl                      , only : use_crop, use_cfert  ! tboas: use_cfert for organic C balance
-  use clm_varctl                      , only : debug_covercrop      ! tboas-fix
   use clm_time_manager                , only : get_step_size
   use CNVegNitrogenFluxType           , only : cnveg_nitrogenflux_type
   use CNVegNitrogenStateType          , only : cnveg_nitrogenstate_type
@@ -211,7 +210,7 @@ contains
          end if
          ! tboas-fix: this warning fired for every column on every timestep from
          ! every rank with no masterproc guard. Kept for single-point debugging only.
-         if (debug_covercrop .and. abs(col_errcb(c)) > 1e-8_r8) then
+         if (abs(col_errcb(c)) > 1e-8_r8) then
             write(iulog,*) 'cbalance warning',c,col_errcb(c),col_endcb(c)
          end if
 
@@ -374,7 +373,7 @@ contains
          
          ! tboas-fix: guarded; this fired for every column, every timestep, on
          ! every rank once the threshold above was loosened.
-         if (debug_covercrop .and. abs(col_errnb(c)) > 1e-7_r8) then
+         if (abs(col_errnb(c)) > 1e-7_r8) then
             write(iulog,*) 'nbalance warning',c,col_errnb(c),col_endnb(c)
             write(iulog,*)'inputs,ffix,nfix,ndep = ',ffix_to_sminn(c)*dt,nfix_to_sminn(c)*dt,ndep_to_sminn(c)*dt
             write(iulog,*)'outputs,lch,roff,dnit = ',smin_no3_leached(c)*dt, smin_no3_runoff(c)*dt,f_n2o_nit(c)*dt

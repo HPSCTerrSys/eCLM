@@ -367,14 +367,6 @@ character(len=fname_len), public :: covercrop_paramfile = ' '  ! tboas
 
   logical, public :: use_nguardrail      = .false.
 
-! tboas-fix: compile-time switch for the per-patch crop-rotation / crop-phenology
-! debug writes. These fire once per patch, per MPI rank, with no masterproc guard;
-! at regional resolution that is O(10^5) log lines per rank on every rotation date
-! (and every timestep for the coldtolerance trace). Declared as a PARAMETER so the
-! compiler eliminates the write statements entirely when it is .false.
-! Set to .true. only for single-point debugging, then rebuild.
-logical, public, parameter :: debug_covercrop = .false.
-
 ! tboas: namelist parameter for optional organic carbon fertilizer from manure
 logical, public :: use_cfert            = .false.
   real(r8), public :: manure_CN_ratio      = 25.0_r8  ! tboas: C:N ratio for farmyard manure (cfert_inparm)

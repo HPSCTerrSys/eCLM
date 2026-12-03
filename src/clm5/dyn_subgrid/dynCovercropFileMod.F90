@@ -26,7 +26,6 @@ module dynCovercropFileMod
   use decompMod               , only : bounds_type, BOUNDS_LEVEL_PROC
   use dynFileMod              , only : dyn_file_type
   use clm_varctl              , only : iulog, use_covercropping, transient_landuse_file
-  use clm_varctl              , only : debug_covercrop  ! tboas-fix
   use pftconMod               , only : nwwheat, nirrig_wwheat, nwbarley, nirrig_wbarley, ncovercrop_1, ncovercrop_2  ! tboas
   use CNVegCarbonStateType    , only : cnveg_carbonstate_type  ! tboas
   use CNVegNitrogenStateType  , only : cnveg_nitrogenstate_type  ! tboas
@@ -199,9 +198,6 @@ contains
     if (.not. allocated(pct_cft_cur)) return
     new_ivt = covercrop_target_ivt(p, use_next, use_winter)
     if (new_ivt <= 0) return
-    if (debug_covercrop) then
-       write(iulog,*) 'SWITCH_DEBUG: new_ivt=',new_ivt,' patch%itype=',patch%itype(p),' use_next=',use_next  ! tboas
-    end if
     if (new_ivt == patch%itype(p)) return
     ! tboas: no crop-type restriction — any crop can be switched to post-harvest
     patch%itype(p)                       = new_ivt
