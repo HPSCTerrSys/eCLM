@@ -247,7 +247,9 @@ contains
     !   Apr  1 : switch itype to this year's crop (pct_cft_cur). CropPhenology
     !            then plants it inside its own min/max planting window.
     !
-    !   Sep  1 : if the patch is bare, look ahead to next year's crop
+    !   Aug 15, Sep 1, Oct 1, Oct 20 : if the patch is bare after the harvest
+    !            of a main crop, switch to next year's crop when it differs.
+    !   (old note) Sep  1 : if the patch is bare, look ahead to next year's crop
     !            (pct_cft_next). Switch only if that crop is autumn-sown
     !            (min_NH_planting_date > 0700, i.e. July onwards). A spring-sown
     !            successor is left for the Apr 1 branch. If a summer crop is
@@ -319,6 +321,28 @@ contains
         (curr_mon == 10 .and. curr_day ==  1) .or. &
         (curr_mon == 10 .and. curr_day == 20)) then
 
+       ! tboas-fix: post-harvest switch to next year's crop.
+       ! Without it, CropPhenology re-sows the harvested crop inside its own
+       ! window (winter wheat harvested in July is sown again in September),
+       ! the patch is occupied at the 1 Nov sowing date, and the switch only
+       ! happens on 1 Apr: the re-sown crop is killed and an autumn-sown
+       ! successor (e.g. winter barley after winter wheat) misses its window.
+       ! Only acts on a bare patch after a main crop, never on a cover crop,
+       ! and not when next year's crop is the same (monoculture, WW -> WW).
+       if (.not. crop_inst%croplive_patch(p) .and. &
+           patch%itype(p) /= ncovercrop_1 .and. patch%itype(p) /= ncovercrop_2) then
+          next_ivt = covercrop_target_ivt(p, use_next=.true.)
+          if (next_ivt > 0 .and. next_ivt /= patch%itype(p)) then
+             if (debug_covercrop) then
+                write(iulog,*) 'CCROT: post-harvest switch to next crop p=',p, &
+                     ' mon=',curr_mon,' day=',curr_day, &
+                     ' itype=',patch%itype(p),' next=',next_ivt
+             end if
+             call covercrop_switch_ivt(p, crop_inst, cnveg_state_inst, &
+                  cnveg_carbonstate_inst, use_next=.true.)
+          end if
+       end if
+
        if (crop_inst%croplive_patch(p)) then
           if (debug_covercrop) then
              write(iulog,*) 'CCROT: cover-crop sowing skipped, crop live p=',p, &
@@ -329,6 +353,11 @@ contains
 
        target_ivt = covercrop_target_ivt(p, use_next=.false., use_winter=.true.)
        if (target_ivt <= 0) return          ! no cover crop this winter
+       ! tboas-fix: only an actual cover crop may be sown here. Without a
+       ! PCT_CFT_WINTER slot, covercrop_target_ivt falls back to this year's
+       ! main crop, which re-sowed the harvested crop on a bare patch and undid
+       ! the post-harvest switch to next year's crop (e.g. WW -> WB, WW -> SB).
+       if (target_ivt /= ncovercrop_1 .and. target_ivt /= ncovercrop_2) return
 
        ! date as MMDD, matching the parameter-file convention
        mmdd = curr_mon * 100 + curr_day
