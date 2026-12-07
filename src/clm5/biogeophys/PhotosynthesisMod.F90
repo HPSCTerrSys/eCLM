@@ -5549,8 +5549,14 @@ contains
   real(r8) :: eta      ! relative fluorescence (fs/fo0), as in SCOPE
   real(r8) :: x_alpha  ! x**alpha, used for Kn
 
-  x       = 1._r8 - ps / po0
-  x_alpha = exp(log(x) * sif_kn_alpha)
+  x = 1._r8 - ps / po0
+  ! ps can slightly exceed po0 numerically, giving x <= 0 and log(x) = NaN/-Inf
+  ! (see NCAR/DART issue #664). x <= 0 means no light saturation, i.e. Kn -> 0.
+  if (x > 0._r8) then
+     x_alpha = exp(log(x) * sif_kn_alpha)
+  else
+     x_alpha = 0._r8
+  end if
   Kn      = sif_kn0 * (1.0_r8 + sif_kn_beta) * x_alpha / (sif_kn_beta + x_alpha)   ! van der Tol et al. (2014)
 
 !  Kn   = (6.2473_r8 * x - 0.5944_r8) * x       ! empirical fit to Flexas' data
