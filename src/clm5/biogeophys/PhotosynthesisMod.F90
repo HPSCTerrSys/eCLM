@@ -15,7 +15,7 @@ module  PhotosynthesisMod
   use shr_infnan_mod      , only : nan => shr_infnan_nan, assignment(=)
   use abortutils          , only : endrun
   use clm_varctl          , only : use_c13, use_c14, use_cn, use_cndv, use_fates, use_luna, use_hydrstress
-  use clm_varctl          , only : iulog
+  use clm_varctl          , only : iulog, use_sif
   use clm_varpar          , only : nlevcan, nvegwcs, mxpft
   use clm_varcon          , only : namep, c14ratio, spval
   use decompMod           , only : bounds_type
@@ -446,78 +446,80 @@ contains
             avgflag='A', long_name='photosynthesis', &
             ptr_patch=this%fpsn_patch, set_lake=0._r8, set_urb=0._r8)
 
-       ! SIF
-       this%apar_patch(begp:endp) = spval
-       call hist_addfld1d (fname='APAR', units='W/m2',  &
-            avgflag='A', long_name='absorbed PAR', &
-            ptr_patch=this%apar_patch, set_lake=spval, set_urb=spval)
-       this%fsif_patch(begp:endp) = spval
-       call hist_addfld1d (fname='FSIF', units='W/m2/um',  &
-            avgflag='A', long_name='fluorescence at 740 nm', &
-            ptr_patch=this%fsif_patch, set_lake=0._r8, set_urb=0._r8)
-       this%fyield_patch(begp:endp) = spval
-       call hist_addfld1d (fname='FYIELD', units='um-1',  &
-            avgflag='A', long_name='fluorescence yield at 740 nm', &
-            ptr_patch=this%fyield_patch, set_lake=0._r8, set_urb=0._r8)
-       this%pyield_patch(begp:endp) = spval
-       call hist_addfld1d (fname='PYIELD', units='-',  &
-            avgflag='A', long_name='photochemical yield', &
-            ptr_patch=this%pyield_patch, set_lake=0._r8, set_urb=0._r8)
-       this%fxsat_patch(begp:endp) = spval
-       call hist_addfld1d (fname='FXSAT', units='fraction',  &
-            avgflag='A', long_name='degree of light saturation for fluorescence model (ja/qabs)', &
-            ptr_patch=this%fxsat_patch, set_lake=0._r8, set_urb=0._r8)
+       if (use_sif) then
+          ! SIF
+          this%apar_patch(begp:endp) = spval
+          call hist_addfld1d (fname='APAR', units='W/m2',  &
+               avgflag='A', long_name='absorbed PAR', &
+               ptr_patch=this%apar_patch, set_lake=spval, set_urb=spval)
+          this%fsif_patch(begp:endp) = spval
+          call hist_addfld1d (fname='FSIF', units='W/m2/um',  &
+               avgflag='A', long_name='fluorescence at 740 nm', &
+               ptr_patch=this%fsif_patch, set_lake=0._r8, set_urb=0._r8)
+          this%fyield_patch(begp:endp) = spval
+          call hist_addfld1d (fname='FYIELD', units='um-1',  &
+               avgflag='A', long_name='fluorescence yield at 740 nm', &
+               ptr_patch=this%fyield_patch, set_lake=0._r8, set_urb=0._r8)
+          this%pyield_patch(begp:endp) = spval
+          call hist_addfld1d (fname='PYIELD', units='-',  &
+               avgflag='A', long_name='photochemical yield', &
+               ptr_patch=this%pyield_patch, set_lake=0._r8, set_urb=0._r8)
+          this%fxsat_patch(begp:endp) = spval
+          call hist_addfld1d (fname='FXSAT', units='fraction',  &
+               avgflag='A', long_name='degree of light saturation for fluorescence model (ja/qabs)', &
+               ptr_patch=this%fxsat_patch, set_lake=0._r8, set_urb=0._r8)
 
-       this%sifesc_patch(begp:endp) = spval
-       call hist_addfld1d (fname='SIFESC', units='W/m2/um',  &
-            avgflag='A', long_name='fluorescence escaping canopy', &
-            ptr_patch=this%sifesc_patch, set_lake=0._r8, set_urb=0._r8)
-       this%sifescn_patch(begp:endp) = spval
-       call hist_addfld1d (fname='SIFESCN', units='W/m2/um',  &
-            avgflag='A', long_name='fluorescence escaping canopy (nadir)', &
-            ptr_patch=this%sifescn_patch, set_lake=0._r8, set_urb=0._r8)
+          this%sifesc_patch(begp:endp) = spval
+          call hist_addfld1d (fname='SIFESC', units='W/m2/um',  &
+               avgflag='A', long_name='fluorescence escaping canopy', &
+               ptr_patch=this%sifesc_patch, set_lake=0._r8, set_urb=0._r8)
+          this%sifescn_patch(begp:endp) = spval
+          call hist_addfld1d (fname='SIFESCN', units='W/m2/um',  &
+               avgflag='A', long_name='fluorescence escaping canopy (nadir)', &
+               ptr_patch=this%sifescn_patch, set_lake=0._r8, set_urb=0._r8)
 
-       this%parsun_patch(begp:endp) = spval
-       call hist_addfld1d (fname='PARSUN', units='W/m2',  &
-            avgflag='A', long_name='absorbed PAR sunlit', &
-            ptr_patch=this%parsun_patch)
-       this%parsha_patch(begp:endp) = spval
-       call hist_addfld1d (fname='PARSHA', units='W/m2',  &
-            avgflag='A', long_name='absorbed PAR shaded', &
-            ptr_patch=this%parsha_patch)
+          this%parsun_patch(begp:endp) = spval
+          call hist_addfld1d (fname='PARSUN', units='W/m2',  &
+               avgflag='A', long_name='absorbed PAR sunlit', &
+               ptr_patch=this%parsun_patch)
+          this%parsha_patch(begp:endp) = spval
+          call hist_addfld1d (fname='PARSHA', units='W/m2',  &
+               avgflag='A', long_name='absorbed PAR shaded', &
+               ptr_patch=this%parsha_patch)
 
-       this%sifsun_patch(begp:endp) = spval
-       call hist_addfld1d (fname='SIFSUN', units='W/m2/um',  &
-            avgflag='A', long_name='sunlit fluorescence at 740', &
-            ptr_patch=this%sifsun_patch)
-       this%sifsha_patch(begp:endp) = spval
-       call hist_addfld1d (fname='SIFSHA', units='W/m2/um',  &
-            avgflag='A', long_name='shaded fluorescence at 740', &
-            ptr_patch=this%sifsha_patch)
-       this%fyieldsun_patch(begp:endp) = spval
-       call hist_addfld1d (fname='FYIELDSUN', units='um-1',  &
-            avgflag='A', long_name='sunlit fluorescence yield at 740', &
-            ptr_patch=this%fyieldsun_patch)
-       this%fyieldsha_patch(begp:endp) = spval
-       call hist_addfld1d (fname='FYIELDSHA', units='um-1',  &
-            avgflag='A', long_name='shaded fluorescence yield at 740', &
-            ptr_patch=this%fyieldsha_patch)
-       this%pyieldsun_patch(begp:endp) = spval
-       call hist_addfld1d (fname='PYIELDSUN', units='-',  &
-            avgflag='A', long_name='sunlit photochemical yield', &
-            ptr_patch=this%pyieldsun_patch)
-       this%pyieldsha_patch(begp:endp) = spval
-       call hist_addfld1d (fname='PYIELDSHA', units='-',  &
-            avgflag='A', long_name='shaded photochemical yield', &
-            ptr_patch=this%pyieldsha_patch)
-       this%xsatsun_patch(begp:endp) = spval
-       call hist_addfld1d (fname='XSATSUN', units='-',  &
-            avgflag='A', long_name='sunlit degree of light saturation', &
-            ptr_patch=this%xsatsun_patch)
-       this%xsatsha_patch(begp:endp) = spval
-       call hist_addfld1d (fname='XSATSHA', units='-',  &
-            avgflag='A', long_name='shaded degree of light saturation', &
-            ptr_patch=this%xsatsha_patch)
+          this%sifsun_patch(begp:endp) = spval
+          call hist_addfld1d (fname='SIFSUN', units='W/m2/um',  &
+               avgflag='A', long_name='sunlit fluorescence at 740', &
+               ptr_patch=this%sifsun_patch)
+          this%sifsha_patch(begp:endp) = spval
+          call hist_addfld1d (fname='SIFSHA', units='W/m2/um',  &
+               avgflag='A', long_name='shaded fluorescence at 740', &
+               ptr_patch=this%sifsha_patch)
+          this%fyieldsun_patch(begp:endp) = spval
+          call hist_addfld1d (fname='FYIELDSUN', units='um-1',  &
+               avgflag='A', long_name='sunlit fluorescence yield at 740', &
+               ptr_patch=this%fyieldsun_patch)
+          this%fyieldsha_patch(begp:endp) = spval
+          call hist_addfld1d (fname='FYIELDSHA', units='um-1',  &
+               avgflag='A', long_name='shaded fluorescence yield at 740', &
+               ptr_patch=this%fyieldsha_patch)
+          this%pyieldsun_patch(begp:endp) = spval
+          call hist_addfld1d (fname='PYIELDSUN', units='-',  &
+               avgflag='A', long_name='sunlit photochemical yield', &
+               ptr_patch=this%pyieldsun_patch)
+          this%pyieldsha_patch(begp:endp) = spval
+          call hist_addfld1d (fname='PYIELDSHA', units='-',  &
+               avgflag='A', long_name='shaded photochemical yield', &
+               ptr_patch=this%pyieldsha_patch)
+          this%xsatsun_patch(begp:endp) = spval
+          call hist_addfld1d (fname='XSATSUN', units='-',  &
+               avgflag='A', long_name='sunlit degree of light saturation', &
+               ptr_patch=this%xsatsun_patch)
+          this%xsatsha_patch(begp:endp) = spval
+          call hist_addfld1d (fname='XSATSHA', units='-',  &
+               avgflag='A', long_name='shaded degree of light saturation', &
+               ptr_patch=this%xsatsha_patch)
+       end if
 
        ! Don't by default output this rate limiting step as only makes sense if you are outputing
        ! the others each time-step
@@ -1957,34 +1959,41 @@ contains
                   psn_wp_z(p,iv) =  psn_z(p,iv)
                end if
 
-               ! SIF: leaf-level fluorescence (Lee et al., 2015; van der Tol et al., 2014)
-               Kf  = sif_kf
-               Kd  = max(sif_kd_min, sif_kd_slope * (t_veg(p) - tfrz) + sif_kd_icpt)
-               Kp  = sif_kp
-               po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
+               if (use_sif) then
+                  ! SIF: leaf-level fluorescence (Lee et al., 2015; van der Tol et al., 2014)
+                  Kf  = sif_kf
+                  Kd  = max(sif_kd_min, sif_kd_slope * (t_veg(p) - tfrz) + sif_kd_icpt)
+                  Kp  = sif_kp
+                  po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
 
-               if (c3flag(p)) then
-                  ! potential electron transport rate, without nitrogen downscaling
-                  ja = max(4._r8*psn_z(p,iv)*(ci_z(p,iv)+2._r8*cp(p))/(ci_z(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
+                  if (c3flag(p)) then
+                     ! potential electron transport rate, without nitrogen downscaling
+                     ja = max(4._r8*psn_z(p,iv)*(ci_z(p,iv)+2._r8*cp(p))/(ci_z(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
 
-                  !! Actual Ja including nitrogen downscaling (not used, kept for reference):
-                  !!  co2(p) = forc_pco2(g)
-                  !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
-                  !!                           forc_pbot(g) * &
-                  !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
-                  !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
+                     !! Actual Ja including nitrogen downscaling (not used, kept for reference):
+                     !!  co2(p) = forc_pco2(g)
+                     !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
+                     !!                           forc_pbot(g) * &
+                     !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
+                     !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
 
-                  ! xsat is essentially 1-x, with x as defined in SCOPE
-                  xsat_z(p,iv) = ja/qabs
-                  ps_z(p,iv)   = xsat_z(p,iv)*po0
+                     ! xsat is essentially 1-x, with x as defined in SCOPE
+                     xsat_z(p,iv) = ja/qabs
+                     ps_z(p,iv)   = xsat_z(p,iv)*po0
+                  else
+                     ps_z(p,iv)   = psn_z(p,iv)/aj(p,iv)*po0
+                  end if
+
+                  if (psn_z(p,iv) <= 0._r8) xsat_z(p,iv) = 0._r8
+                  call fluorescence(ps_z(p,iv), po0, fs_z(p,iv), Kf, Kd, Kp)
+
+                  sif_z(p,iv) = fs_z(p,iv)*par_z(p,iv)   ! (W m-2 um-1)
                else
-                  ps_z(p,iv)   = psn_z(p,iv)/aj(p,iv)*po0
+                  sif_z(p,iv)  = 0._r8
+                  fs_z(p,iv)   = 0._r8
+                  ps_z(p,iv)   = 0._r8
+                  xsat_z(p,iv) = 0._r8
                end if
-
-               if (psn_z(p,iv) <= 0._r8) xsat_z(p,iv) = 0._r8
-               call fluorescence(ps_z(p,iv), po0, fs_z(p,iv), Kf, Kd, Kp)
-
-               sif_z(p,iv) = fs_z(p,iv)*par_z(p,iv)   ! (W m-2 um-1)
 
                ! Make sure iterative solution is correct
 
@@ -2234,8 +2243,10 @@ contains
 
       end do
       ! upscale leaf-level SIF to SIF escaping the canopy
-      call fluorescence_upscaling(bounds, fn, filterp, &
-           surfalb_inst, solarabs_inst, canopystate_inst, photosyns_inst)
+      if (use_sif) then
+         call fluorescence_upscaling(bounds, fn, filterp, &
+              surfalb_inst, solarabs_inst, canopystate_inst, photosyns_inst)
+      end if
 
     end associate
 
@@ -3850,33 +3861,40 @@ contains
                else if (ap(p,sun,iv) < ac(p,sun,iv) .and. ap(p,sun,iv) < aj(p,sun,iv)) then
                   psn_wp_z_sun(p,iv) =  psn_z_sun(p,iv)
                end if
-               ! SIF: sunlit leaf-level fluorescence
-               po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
+               if (use_sif) then
+                  ! SIF: sunlit leaf-level fluorescence
+                  po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
 
-               if (c3flag(p)) then
-                  ! potential electron transport rate, without nitrogen downscaling
-                  ja = max(4._r8*psn_z_sun(p,iv)*(ci_z_sun(p,iv)+2._r8*cp(p))/(ci_z_sun(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
+                  if (c3flag(p)) then
+                     ! potential electron transport rate, without nitrogen downscaling
+                     ja = max(4._r8*psn_z_sun(p,iv)*(ci_z_sun(p,iv)+2._r8*cp(p))/(ci_z_sun(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
 
-                  !! Actual Ja including nitrogen downscaling (not used, kept for reference):
-                  !!  co2(p) = forc_pco2(g)
-                  !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
-                  !!                           forc_pbot(g) * &
-                  !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
-                  !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
+                     !! Actual Ja including nitrogen downscaling (not used, kept for reference):
+                     !!  co2(p) = forc_pco2(g)
+                     !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
+                     !!                           forc_pbot(g) * &
+                     !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
+                     !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
 
-                  ! xsat is essentially 1-x, with x as defined in SCOPE
-                  ! absorbed PAR by PSII; 4.6 converts W m-2 to umol photons m-2 s-1 (as for qabs above)
-                  qabs               = 0.5_r8 * (1._r8 - fnps) * par_z_sun(p,iv) * 4.6_r8
-                  xsat_z_sun(p,iv)   = ja/qabs
-                  pyield_z_sun(p,iv) = xsat_z_sun(p,iv)*po0
+                     ! xsat is essentially 1-x, with x as defined in SCOPE
+                     ! absorbed PAR by PSII; 4.6 converts W m-2 to umol photons m-2 s-1 (as for qabs above)
+                     qabs               = 0.5_r8 * (1._r8 - fnps) * par_z_sun(p,iv) * 4.6_r8
+                     xsat_z_sun(p,iv)   = ja/qabs
+                     pyield_z_sun(p,iv) = xsat_z_sun(p,iv)*po0
+                  else
+                     pyield_z_sun(p,iv) = psn_z_sun(p,iv)/aj(p,sun,iv)*po0
+                  end if
+
+                  if (psn_z_sun(p,iv) <= 0._r8) xsat_z_sun(p,iv) = 0._r8
+                  call fluorescence(pyield_z_sun(p,iv), po0, fyield_z_sun(p,iv), Kf, Kd, Kp)
+
+                  sif_z_sun(p,iv) = fyield_z_sun(p,iv)*par_z_sun(p,iv)   ! (W m-2 um-1)
                else
-                  pyield_z_sun(p,iv) = psn_z_sun(p,iv)/aj(p,sun,iv)*po0
+                  sif_z_sun(p,iv)    = 0._r8
+                  fyield_z_sun(p,iv) = 0._r8
+                  pyield_z_sun(p,iv) = 0._r8
+                  xsat_z_sun(p,iv)   = 0._r8
                end if
-
-               if (psn_z_sun(p,iv) <= 0._r8) xsat_z_sun(p,iv) = 0._r8
-               call fluorescence(pyield_z_sun(p,iv), po0, fyield_z_sun(p,iv), Kf, Kd, Kp)
-
-               sif_z_sun(p,iv) = fyield_z_sun(p,iv)*par_z_sun(p,iv)   ! (W m-2 um-1)
 
                psn_z_sha(p,iv) = ag(p,sha,iv)
                psn_z_sha(p,iv) = psn_z_sha(p,iv) * o3coefv_sha(p)
@@ -3892,33 +3910,40 @@ contains
                else if (ap(p,sha,iv) < ac(p,sha,iv) .and. ap(p,sha,iv) < aj(p,sha,iv)) then
                   psn_wp_z_sha(p,iv) =  psn_z_sha(p,iv)
                end if
-               ! SIF: shaded leaf-level fluorescence
-               po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
+               if (use_sif) then
+                  ! SIF: shaded leaf-level fluorescence
+                  po0 = Kp / (Kf + Kp + Kd)   ! dark-adapted maximum photochemical yield
 
-               if (c3flag(p)) then
-                  ! potential electron transport rate, without nitrogen downscaling
-                  ja = max(4._r8*psn_z_sha(p,iv)*(ci_z_sha(p,iv)+2._r8*cp(p))/(ci_z_sha(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
+                  if (c3flag(p)) then
+                     ! potential electron transport rate, without nitrogen downscaling
+                     ja = max(4._r8*psn_z_sha(p,iv)*(ci_z_sha(p,iv)+2._r8*cp(p))/(ci_z_sha(p,iv)-cp(p)), 0._r8)   ! Lee et al. (2015) (umol electrons m-2 s-1)
 
-                  !! Actual Ja including nitrogen downscaling (not used, kept for reference):
-                  !!  co2(p) = forc_pco2(g)
-                  !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
-                  !!                           forc_pbot(g) * &
-                  !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
-                  !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
+                     !! Actual Ja including nitrogen downscaling (not used, kept for reference):
+                     !!  co2(p) = forc_pco2(g)
+                     !!  ci_z_downreg(p,iv) = co2(p) - ((an(p,iv) * (1._r8-downreg(p))) * &
+                     !!                           forc_pbot(g) * &
+                     !!                           (1.4_r8*gs_mol(p,iv)+1.6_r8*gb_mol(p)) / (gb_mol(p)*gs_mol(p,iv)))   ! Following subroutine Fractionation
+                     !!  ja= max(4._r8*psn_z(p,iv)*(1._r8-downreg(p))*(ci_z_downreg(p,iv)+2._r8*cp(p))/(ci_z_downreg(p,iv)-cp(p)), 0._r8)  ! (umol electrons m-2 s-1)
 
-                  ! xsat is essentially 1-x, with x as defined in SCOPE
-                  ! absorbed PAR by PSII; 4.6 converts W m-2 to umol photons m-2 s-1 (as for qabs above)
-                  qabs               = 0.5_r8 * (1._r8 - fnps) * par_z_sha(p,iv) * 4.6_r8
-                  xsat_z_sha(p,iv)   = ja/qabs
-                  pyield_z_sha(p,iv) = xsat_z_sha(p,iv)*po0
+                     ! xsat is essentially 1-x, with x as defined in SCOPE
+                     ! absorbed PAR by PSII; 4.6 converts W m-2 to umol photons m-2 s-1 (as for qabs above)
+                     qabs               = 0.5_r8 * (1._r8 - fnps) * par_z_sha(p,iv) * 4.6_r8
+                     xsat_z_sha(p,iv)   = ja/qabs
+                     pyield_z_sha(p,iv) = xsat_z_sha(p,iv)*po0
+                  else
+                     pyield_z_sha(p,iv) = psn_z_sha(p,iv)/aj(p,sha,iv)*po0
+                  end if
+
+                  if (psn_z_sha(p,iv) <= 0._r8) xsat_z_sha(p,iv) = 0._r8
+                  call fluorescence(pyield_z_sha(p,iv), po0, fyield_z_sha(p,iv), Kf, Kd, Kp)
+
+                  sif_z_sha(p,iv) = fyield_z_sha(p,iv)*par_z_sha(p,iv)   ! (W m-2 um-1)
                else
-                  pyield_z_sha(p,iv) = psn_z_sha(p,iv)/aj(p,sha,iv)*po0
+                  sif_z_sha(p,iv)    = 0._r8
+                  fyield_z_sha(p,iv) = 0._r8
+                  pyield_z_sha(p,iv) = 0._r8
+                  xsat_z_sha(p,iv)   = 0._r8
                end if
-
-               if (psn_z_sha(p,iv) <= 0._r8) xsat_z_sha(p,iv) = 0._r8
-               call fluorescence(pyield_z_sha(p,iv), po0, fyield_z_sha(p,iv), Kf, Kd, Kp)
-
-               sif_z_sha(p,iv) = fyield_z_sha(p,iv)*par_z_sha(p,iv)   ! (W m-2 um-1)
 
                ! Make sure iterative solution is correct
 

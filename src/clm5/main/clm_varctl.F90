@@ -227,6 +227,12 @@ module clm_varctl
   logical, public :: use_luna = .false.            ! true => use  LUNA
 
   !----------------------------------------------------------
+  !  SIF switch
+  !----------------------------------------------------------
+
+  logical, public :: use_sif = .false.             ! true => compute solar-induced fluorescence (diagnostic only)
+
+  !----------------------------------------------------------
   !  flexibleCN
   !----------------------------------------------------------
   !  TODO(bja, 2015-08) some of these need to be moved into the

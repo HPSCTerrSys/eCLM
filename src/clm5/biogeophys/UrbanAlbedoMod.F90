@@ -198,36 +198,21 @@ contains
             if (col%itype(c) == icol_sunwall) then
                albd(p,ib) = vf_sw(l)
                albi(p,ib) = vf_sw(l)
-               ! for nadir viewing
-               refd(p,ib) = vf_sw(l)
-               refi(p,ib) = vf_sw(l)
-               refd_gr(p,ib) = vf_sw(l)
-               refi_gr(p,ib) = vf_sw(l)
             else if (col%itype(c) == icol_shadewall) then
                albd(p,ib) = vf_sw(l)
                albi(p,ib) = vf_sw(l)
-               ! for nadir viewing
-               refd(p,ib) = vf_sw(l)
-               refi(p,ib) = vf_sw(l)
-               refd_gr(p,ib) = vf_sw(l)
-               refi_gr(p,ib) = vf_sw(l)
             else if (col%itype(c) == icol_road_perv .or. col%itype(c) == icol_road_imperv) then
                albd(p,ib) = vf_sr(l)
                albi(p,ib) = vf_sr(l)
-               ! for nadir viewing
-               refd(p,ib) = vf_sr(l)
-               refi(p,ib) = vf_sr(l)
-               refd_gr(p,ib) = vf_sr(l)
-               refi_gr(p,ib) = vf_sr(l)
             else if (col%itype(c) == icol_roof) then
                albd(p,ib) = 1._r8
                albi(p,ib) = 1._r8
-               ! for nadir viewing
-               refd(p,ib) = 1._r8
-               refi(p,ib) = 1._r8
-               refd_gr(p,ib) = 1._r8
-               refi_gr(p,ib) = 1._r8
             endif
+            ! for nadir viewing: no canopy over urban surfaces, so nadir reflectance = albedo
+            refd(p,ib)     = albd(p,ib)
+            refi(p,ib)     = albi(p,ib)
+            refd_gr(p,ib)  = albd(p,ib)
+            refi_gr(p,ib)  = albi(p,ib)
             fabd(p,ib)     = 0._r8
             fabd_sun(p,ib) = 0._r8
             fabd_sha(p,ib) = 0._r8
@@ -456,11 +441,11 @@ contains
                c = patch%column(p)
                albd(p,ib) = albgrd(c,ib)
                albi(p,ib) = albgri(c,ib)
-               ! for nadir viewing
-               refd(p,ib) = albgrd(c,ib)
-               refi(p,ib) = albgri(c,ib)
-               refd_gr(p,ib) = albgrd(c,ib)
-               refi_gr(p,ib) = albgri(c,ib)
+               ! for nadir viewing: no canopy over urban surfaces, so nadir reflectance = albedo
+               refd(p,ib)    = albd(p,ib)
+               refi(p,ib)    = albi(p,ib)
+               refd_gr(p,ib) = albd(p,ib)
+               refi_gr(p,ib) = albi(p,ib)
             end do
          end do
       end if

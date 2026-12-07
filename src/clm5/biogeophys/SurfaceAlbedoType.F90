@@ -8,7 +8,7 @@ module SurfaceAlbedoType
   use decompMod      , only : bounds_type
   use clm_varpar     , only : numrad, nlevcan, nlevsno
   use abortutils     , only : endrun
-  use clm_varctl     , only : use_SSRE
+  use clm_varctl     , only : use_SSRE, use_sif
   !
   ! !PUBLIC TYPES:
   implicit none
@@ -253,87 +253,89 @@ contains
     call hist_addfld2d (fname='ALBI', units='proportion', type2d='numrad', &
          avgflag='A', long_name='surface albedo (indirect)', &
          ptr_patch=this%albi_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    ! for SIF upscaling
-    this%omega_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='OMEGA', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='fraction of intercepted radiation that is scattered(snow considered)', &
-         ptr_patch=this%omega_patch, default=defaultoutput, c2l_scale_type='urbanf')
+    if (use_sif) then
+       ! for SIF upscaling
+       this%omega_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='OMEGA', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='fraction of intercepted radiation that is scattered(snow considered)', &
+            ptr_patch=this%omega_patch, default=defaultoutput, c2l_scale_type='urbanf')
 
-    ! for nadir viewing
-    this%ftid_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FTID', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Downward scattered flux below canopy (direct)', &
-         ptr_patch=this%ftid_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%ftin_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FTIN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Downward scattered flux below canopy (nadir)', &
-         ptr_patch=this%ftin_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%ftii_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FTII', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Downward scattered flux below canopy (indirect)', &
-         ptr_patch=this%ftii_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%ftdd_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FTDD', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Direct beam flux transmitted below canopy (direct)', &
-         ptr_patch=this%ftdd_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refd_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFD', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Nadir scattered flux above canopy (direct)', &
-         ptr_patch=this%refd_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refi_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFI', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Nadir scattered flux above canopy (indirect)', &
-         ptr_patch=this%refi_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refd_can_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFD_CAN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Canopy contribution to nadir scattered flux above canopy (direct)', &
-         ptr_patch=this%refd_can_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refi_can_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFI_CAN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Canopy contribution to nadir scattered flux above canopy (indirect)', &
-         ptr_patch=this%refi_can_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refd_gr_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFD_GR', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Ground contribution to nadir scattered flux above canopy (direct)', &
-         ptr_patch=this%refd_gr_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%refi_gr_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='REFI_GR', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Ground contribution to nadir scattered flux above canopy (indirect)', &
-         ptr_patch=this%refi_gr_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%ftnn_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FTNN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Nadir canopy transmittance', &
-         ptr_patch=this%ftnn_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%tii_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='TII', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Diffuse canopy transmittance', &
-         ptr_patch=this%tii_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       ! for nadir viewing
+       this%ftid_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FTID', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Downward scattered flux below canopy (direct)', &
+            ptr_patch=this%ftid_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%ftin_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FTIN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Downward scattered flux below canopy (nadir)', &
+            ptr_patch=this%ftin_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%ftii_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FTII', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Downward scattered flux below canopy (indirect)', &
+            ptr_patch=this%ftii_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%ftdd_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FTDD', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Direct beam flux transmitted below canopy (direct)', &
+            ptr_patch=this%ftdd_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refd_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFD', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Nadir scattered flux above canopy (direct)', &
+            ptr_patch=this%refd_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refi_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFI', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Nadir scattered flux above canopy (indirect)', &
+            ptr_patch=this%refi_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refd_can_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFD_CAN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Canopy contribution to nadir scattered flux above canopy (direct)', &
+            ptr_patch=this%refd_can_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refi_can_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFI_CAN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Canopy contribution to nadir scattered flux above canopy (indirect)', &
+            ptr_patch=this%refi_can_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refd_gr_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFD_GR', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Ground contribution to nadir scattered flux above canopy (direct)', &
+            ptr_patch=this%refd_gr_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%refi_gr_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='REFI_GR', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Ground contribution to nadir scattered flux above canopy (indirect)', &
+            ptr_patch=this%refi_gr_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%ftnn_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FTNN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Nadir canopy transmittance', &
+            ptr_patch=this%ftnn_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%tii_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='TII', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Diffuse canopy transmittance', &
+            ptr_patch=this%tii_patch, default=defaultoutput, c2l_scale_type='urbanf')
 
-    ! diagnostics of canopy absorption
-    this%fabd_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABD', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by canopy per unit direct flux', &
-         ptr_patch=this%fabd_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%fabd_sun_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABD_SUN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by sunlit canopy per unit direct flux', &
-         ptr_patch=this%fabd_sun_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%fabd_sha_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABD_SHA', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by shaded canopy per unit direct flux', &
-         ptr_patch=this%fabd_sha_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%fabi_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABI', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by canopy per unit diffuse flux', &
-         ptr_patch=this%fabi_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%fabi_sun_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABI_SUN', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by sunlit canopy per unit diffuse flux', &
-         ptr_patch=this%fabi_sun_patch, default=defaultoutput, c2l_scale_type='urbanf')
-    this%fabi_sha_patch(begp:endp,:) = spval
-    call hist_addfld2d (fname='FABI_SHA', units='proportion', type2d='numrad', &
-         avgflag='A', long_name='Flux absorbed by shaded canopy per unit diffuse flux', &
-         ptr_patch=this%fabi_sha_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       ! diagnostics of canopy absorption
+       this%fabd_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABD', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by canopy per unit direct flux', &
+            ptr_patch=this%fabd_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%fabd_sun_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABD_SUN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by sunlit canopy per unit direct flux', &
+            ptr_patch=this%fabd_sun_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%fabd_sha_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABD_SHA', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by shaded canopy per unit direct flux', &
+            ptr_patch=this%fabd_sha_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%fabi_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABI', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by canopy per unit diffuse flux', &
+            ptr_patch=this%fabi_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%fabi_sun_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABI_SUN', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by sunlit canopy per unit diffuse flux', &
+            ptr_patch=this%fabi_sun_patch, default=defaultoutput, c2l_scale_type='urbanf')
+       this%fabi_sha_patch(begp:endp,:) = spval
+       call hist_addfld2d (fname='FABI_SHA', units='proportion', type2d='numrad', &
+            avgflag='A', long_name='Flux absorbed by shaded canopy per unit diffuse flux', &
+            ptr_patch=this%fabi_sha_patch, default=defaultoutput, c2l_scale_type='urbanf')
+    end if
 
   end subroutine InitHistory
 
