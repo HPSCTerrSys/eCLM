@@ -1517,6 +1517,15 @@ contains
           vtmp1 = vb*vb - vc1*vc1
           vh = sqrt(vtmp1) / avmu(p)
           vsigma = vtmp0*vtmp0 - vtmp1
+          ! Avoid the singularity vsigma -> 0 (avmu*vtwostext = avmu*h), which gives
+          ! huge ftin and negative SIF (cf. NCAR/DART issue #670): move vtmp0 slightly
+          ! away from sqrt(vtmp1) so that |vsigma| = 1e-3*vtmp1.
+          if (abs(vsigma) < 1.e-3_r8*vtmp1) then
+             vtmp0  = sqrt(vtmp1*(1._r8 + sign(1.e-3_r8, vsigma)))
+             vd     = vtmp0 * omega(p,ib)*vbetad
+             vf     = vtmp0 * omega(p,ib)*(1._r8-vbetad)
+             vsigma = vtmp0*vtmp0 - vtmp1
+          end if
           vp1 = vb + avmu(p)*vh
           vp2 = vb - avmu(p)*vh
           vp3 = vb + vtmp0
@@ -1554,7 +1563,7 @@ contains
             albd(p,ib) = h1/sigma + h2 + h3
             ftid(p,ib) = h4*s2/sigma + h5*s1 + h6/s1
             ! for nadir viewing
-            ftin(p,ib) = vh4*s3/vsigma + vh5*s4 + vh6/s4
+            ftin(p,ib) = max(0._r8, min(1._r8, vh4*s3/vsigma + vh5*s4 + vh6/s4))
 
             ftdd(p,ib) = s2
             fabd(p,ib) = 1._r8 - albd(p,ib) - (1._r8-albgrd(c,ib))*ftdd(p,ib) - (1._r8-albgri(c,ib))*ftid(p,ib)
