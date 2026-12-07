@@ -154,6 +154,13 @@ contains
          albgri             => surfalb_inst%albgri_col              , & ! Output: [real(r8) (:,:) ]  urban col ground albedo (diffuse)
          albd               => surfalb_inst%albd_patch              , & ! Output  [real(r8) (:,:) ]  urban pft surface albedo (direct)                         
          albi               => surfalb_inst%albi_patch              , & ! Output: [real(r8) (:,:) ]  urban pft surface albedo (diffuse)                        
+         ! for nadir viewing
+         ftnn               => surfalb_inst%ftnn_patch              , & ! Output:  [real(r8) (:,:) ]  down diffuse flux below canopy per unit diffuse flux
+         ftin               => surfalb_inst%ftin_patch              , & ! Output:  [real(r8) (:,:) ]  down diffuse flux below canopy per unit direct flux
+         refd               => surfalb_inst%refd_patch              , & ! Output  [real(r8) (:,:) ]  urban pft surface albedo (direct)                         
+         refi               => surfalb_inst%refi_patch              , & ! Output: [real(r8) (:,:) ]  urban pft surface albedo (diffuse)                        
+         refd_gr            => surfalb_inst%refd_gr_patch           , & ! Output  [real(r8) (:,:) ]  urban pft surface albedo (direct)                         
+         refi_gr            => surfalb_inst%refi_gr_patch           , & ! Output: [real(r8) (:,:) ]  urban pft surface albedo (diffuse)                        
          
          begl               => bounds%begl                          , &
          vf_sr              => urbanparams_inst%vf_sr               , & ! Input:  [real(r8) (:) ]  view factor of sky for road
@@ -201,6 +208,11 @@ contains
                albd(p,ib) = 1._r8
                albi(p,ib) = 1._r8
             endif
+            ! for nadir viewing: no canopy over urban surfaces, so nadir reflectance = albedo
+            refd(p,ib)     = albd(p,ib)
+            refi(p,ib)     = albi(p,ib)
+            refd_gr(p,ib)  = albd(p,ib)
+            refi_gr(p,ib)  = albi(p,ib)
             fabd(p,ib)     = 0._r8
             fabd_sun(p,ib) = 0._r8
             fabd_sha(p,ib) = 0._r8
@@ -218,6 +230,13 @@ contains
             else
                ftii(p,ib)  = 0._r8
             end if
+            ! for nadir viewing
+            if (coszen(l) > 0._r8) then
+               ftnn(p,ib)  = 1._r8
+            else
+               ftnn(p,ib)  = 0._r8
+            end if
+            ftin(p,ib)     = 0._r8
          end do
       end do
 
@@ -422,6 +441,11 @@ contains
                c = patch%column(p)
                albd(p,ib) = albgrd(c,ib)
                albi(p,ib) = albgri(c,ib)
+               ! for nadir viewing: no canopy over urban surfaces, so nadir reflectance = albedo
+               refd(p,ib)    = albd(p,ib)
+               refi(p,ib)    = albi(p,ib)
+               refd_gr(p,ib) = albd(p,ib)
+               refi_gr(p,ib) = albi(p,ib)
             end do
          end do
       end if
