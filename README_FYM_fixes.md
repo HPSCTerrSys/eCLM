@@ -161,15 +161,17 @@ appended behind the stock CLM5 list, so 77/78 are tropical soybean again.
 
 - `clm_varpar`: `mxpft_surf = 78` keeps the surface layout (`numpft`,
   `cft_lb:cft_ub`, 64 CFT slots); `mxpft = 80` sizes every per-PFT array.
-  Surface data and rotation files are unchanged.
+  Surface data are unchanged.
 - `pftconMod`: expected names 79/80 = `covercrop_1`/`covercrop_2` only with
   `use_covercropping`; the parameter file must then have 81 PFTs, otherwise
   79. Parameters are read into `0:npft_last` (78 or 80), so the stock file
   still loads with the switch off. With the switch on, tropical soybean stays
   marked known, so transient-crop runs keep the same crop columns as before.
-- `dynCovercropFileMod`: the last two CFT slots (62/63) of a rotation file are
-  read as `covercrop_1`/`covercrop_2`; tropical soybean cannot be a rotation
-  crop with `use_covercropping`.
+- `dynCovercropFileMod`: rotation files have 66 slots, slot k = PFT 14 + k
+  (slots 63/64 tropical soybean, 65/66 `covercrop_1`/`covercrop_2`), so
+  tropical soybean can be a rotation crop. Older 64-slot files are detected
+  at startup and still work: their slots 63/64 are read as the cover crops
+  (tropical soybean then cannot be a rotation crop).
 - Arrays indexed by `patch%itype` resized or guarded: planting dates
   (`CNPhenologyMod`), photosynthesis parameters, MEGAN and fire emission
   factors (cover crops take the `c3_crop` factor), `PCT_CFT` diagnostic,
@@ -177,7 +179,8 @@ appended behind the stock CLM5 list, so 77/78 are tropical soybean again.
   irrigation merge in `surfrdUtilsMod` (`cft_ub` instead of `npcropmax`).
 - Tools: `docs/tools/make_covercrop_paramfile.py` converts a 79-PFT file with
   the cover crops at 77/78 into the 81-PFT file (tropical soybean from a stock
-  file); `make_rotation_landuse.py` always writes 64 CFT slots.
+  file); `make_rotation_landuse.py` writes one slot per crop PFT of the
+  parameter file, i.e. 66 slots with the 81-PFT file.
 
 Check after building: a run with `use_covercropping = .false.` and the stock
 79-PFT file must be bitwise identical to the previous build; a cover-crop run
