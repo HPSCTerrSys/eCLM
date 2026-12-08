@@ -14,8 +14,7 @@ module CNPhenologyMod
   use shr_log_mod                     , only : errMsg => shr_log_errMsg
   use shr_sys_mod                     , only : shr_sys_flush
   use decompMod                       , only : bounds_type
-  use clm_varpar                      , only : numpft, nlevdecomp_full
-  use clm_varctl                      , only : debug_covercrop  ! tboas-fix
+  use clm_varpar                      , only : mxpft, nlevdecomp_full
   use clm_varctl                      , only : manure_nh4_frac  ! tboas-fix
   use clm_varctl                      , only : iulog, use_cndv, use_cfert, manure_CN_ratio, &
        manure_freq_years, manure_apply_month, manure_apply_day  ! tboas
@@ -2401,9 +2400,6 @@ contains
                     jday                  >= minplantjday(ivt(p),h) .and. &
                     (gdd020(p)            /= spval                  .and. &
                     gdd020(p)             >= gddmin(ivt(p)))) then
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*) 'planting winter crop'
-                  end if
                   cumvd(p)       = 0._r8
                   hdidx(p)       = 0._r8
                   vf(p)          = 0._r8
@@ -2455,9 +2451,6 @@ contains
                else if (jday       >=  maxplantjday(ivt(p),h) .and. &
                     gdd020(p)  /= spval                   .and. &
                     gdd020(p)  >= gddmin(ivt(p))) then
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*) 'planting winter crop'
-                  end if
                   cumvd(p)       = 0._r8
                   hdidx(p)       = 0._r8
                   vf(p)          = 0._r8
@@ -2883,9 +2876,6 @@ contains
                   ! Winter crops are handled by Oct 1 switch
                endif
                if (tlai(p) > 0._r8) then ! plant had emerged before harvest
-                  if (debug_covercrop) then   ! tboas-fix
-                     write (iulog,*)  'plant emerged'
-                  end if
                   offset_flag(p) = 1._r8
                   offset_counter(p) = dt
                else                      ! plant never emerged from the ground
@@ -2978,9 +2968,10 @@ contains
 
     allocate( inhemi(bounds%begp:bounds%endp) )
 
-    allocate( minplantjday(0:numpft,inSH)) ! minimum planting julian day
-    allocate( maxplantjday(0:numpft,inSH)) ! maximum planting julian day
-    allocate( maxharvjday(0:numpft,inSH)) ! maximum harvest julian day (added by O.Dombrowski)
+    ! tboas: indexed by patch%itype, which reaches the extra cover-crop PFTs 79/80
+    allocate( minplantjday(0:mxpft,inSH)) ! minimum planting julian day
+    allocate( maxplantjday(0:mxpft,inSH)) ! maximum planting julian day
+    allocate( maxharvjday(0:mxpft,inSH)) ! maximum harvest julian day (added by O.Dombrowski)
 
     ! Julian day for the start of the year (mid-winter)
     jdayyrstart(inNH) =   1
@@ -3424,9 +3415,6 @@ contains
            accfsurv(p) = 1._r8
            countfsurv(p) = 1._r8
            wdd(p) =0._r8
-           if (debug_covercrop) then   ! tboas-fix
-              write (iulog,*)  'subroutine coldtolerance ending'
-           end if
        end if
 
     end associate

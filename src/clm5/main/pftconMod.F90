@@ -8,7 +8,7 @@ module pftconMod
   ! !USES:
   use shr_kind_mod, only : r8 => shr_kind_r8
   use abortutils  , only : endrun
-  use clm_varpar  , only : mxpft, numrad, ivis, inir, cft_lb, cft_ub
+  use clm_varpar  , only : mxpft, mxpft_surf, numrad, ivis, inir, cft_lb, cft_ub
   use clm_varctl  , only : iulog, use_cndv, use_vertsoilc, use_crop, use_covercropping, covercrop_paramfile, use_fruittree
   !
   ! !PUBLIC TYPES:
@@ -97,9 +97,15 @@ module pftconMod
   integer :: nirrig_trp_corn        ! value for tropical corn (ir)
   integer :: ntrp_soybean           ! value for tropical soybean (rf)
   integer :: nirrig_trp_soybean     ! value for tropical soybean (ir)
+  ! tboas: cover crops are extra PFTs 79/80 behind the surface layout (mxpft_surf = 78);
+  ! 0 = not present (use_covercropping = .false.)
   integer :: ncovercrop_1 = 0       ! optional cover-crop PFT index for rotation logic
   integer :: ncovercrop_2 = 0       ! optional cover-crop PFT index for rotation logic
-  integer :: npcropmax              ! value for last prognostic crop in list
+  integer :: npcropmax              ! value for last prognostic crop in list (= npft_last)
+  ! tboas: last PFT index on the parameter file actually read: mxpft_surf (78) with
+  ! use_covercropping = .false., mxpft (80) with use_covercropping = .true.
+  ! Loops over parameter-file PFTs run 0:npft_last; arrays stay sized 0:mxpft.
+  integer :: npft_last = mxpft_surf
   integer :: nc3crop                ! value for generic crop (rf)
   integer :: nc3irrig               ! value for irrigated generic crop (ir)
 
@@ -623,12 +629,14 @@ contains
     expected_pftnames(74) = 'irrigated_switchgrass              '
     expected_pftnames(75) = 'tropical_corn                      '
     expected_pftnames(76) = 'irrigated_tropical_corn            '
+    expected_pftnames(77) = 'tropical_soybean                   '
+    expected_pftnames(78) = 'irrigated_tropical_soybean         '
+    ! tboas: cover crops are appended behind the stock CLM5 list instead of
+    ! replacing tropical soybean. They exist only with use_covercropping, and then
+    ! the parameter file must carry 81 PFTs (0:80); otherwise the stock 79 (0:78).
     if (use_covercropping) then
-       expected_pftnames(77) = 'covercrop_1                        '
-       expected_pftnames(78) = 'covercrop_2                        '
-    else
-       expected_pftnames(77) = 'tropical_soybean                   '
-       expected_pftnames(78) = 'irrigated_tropical_soybean         '
+       expected_pftnames(79) = 'covercrop_1                        '
+       expected_pftnames(80) = 'covercrop_2                        '
     end if
 
 ! Set specific vegetation type values
@@ -641,163 +649,173 @@ contains
     call ncd_inqdid(ncid, 'pft', dimid)
     call ncd_inqdlen(ncid, dimid, npft)
 
-    if (npft - 1 /= mxpft) then
+    ! tboas: the expected size depends on use_covercropping: 79 PFTs (0:78) for
+    ! the stock layout, 81 PFTs (0:80) with the two cover crops appended.
+    if (use_covercropping) then
+       npft_last = mxpft
+    else
+       npft_last = mxpft_surf
+    end if
+    if (npft - 1 /= npft_last) then
        ! NOTE(bja, 201503) need to subtract 1 because of indexing.
        ! NOTE(bja, 201503) fail early because one of the io libs
        ! throws a useless abort error message deep inside the stack
        ! instead of returning readv so we can get a useful line
        ! number.
-       write(msg, '(a, i4, a, i4, a)') "ERROR: The number of pfts in the input netcdf file (", &
-            npft, ") does not equal the expected number of pfts (", mxpft, "). "
+       write(msg, '(a, i4, a, i4, a, l1, a)') "ERROR: The number of pfts in the input netcdf file (", &
+            npft, ") does not equal the expected number of pfts (", npft_last + 1, &
+            ") for use_covercropping = ", use_covercropping, &
+            ". Cover-crop runs need the 81-PFT parameter file, other runs the 79-PFT file. "
        call endrun(msg=trim(msg)//errMsg(sourcefile, __LINE__))
     end if
 
-    call ncd_io('pftname',pftname, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    pftname(:) = ' '   ! tboas: slots beyond npft_last stay blank
+    call ncd_io('pftname',pftname(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('z0mr', this%z0mr, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('z0mr', this%z0mr(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('displar', this%displar, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('displar', this%displar(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('dleaf', this%dleaf, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('dleaf', this%dleaf(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('c3psn', this%c3psn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('c3psn', this%c3psn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rholvis', this%rhol(:,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rholvis', this%rhol(0:npft_last,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rholnir', this%rhol(:,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rholnir', this%rhol(0:npft_last,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rhosvis', this%rhos(:,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rhosvis', this%rhos(0:npft_last,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rhosnir', this% rhos(:,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rhosnir', this%rhos(0:npft_last,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('taulvis', this%taul(:,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('taulvis', this%taul(0:npft_last,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('taulnir', this%taul(:,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('taulnir', this%taul(0:npft_last,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('tausvis', this%taus(:,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('tausvis', this%taus(0:npft_last,ivis), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('tausnir', this%taus(:,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('tausnir', this%taus(0:npft_last,inir), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('xl', this%xl, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('xl', this%xl(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('roota_par', this%roota_par, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('roota_par', this%roota_par(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rootb_par', this%rootb_par, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rootb_par', this%rootb_par(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('slatop', this%slatop, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('slatop', this%slatop(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('dsladlai', this%dsladlai, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('dsladlai', this%dsladlai(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('leafcn', this%leafcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('leafcn', this%leafcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('flnr', this%flnr, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('flnr', this%flnr(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('smpso', this%smpso, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('smpso', this%smpso(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('smpsc', this%smpsc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('smpsc', this%smpsc(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fnitr', this%fnitr, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fnitr', this%fnitr(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('woody', this%woody, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('woody', this%woody(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('lflitcn', this%lflitcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('lflitcn', this%lflitcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('frootcn', this%frootcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('frootcn', this%frootcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('livewdcn', this%livewdcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('livewdcn', this%livewdcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('deadwdcn', this%deadwdcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('deadwdcn', this%deadwdcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('grperc', this%grperc, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('grperc', this%grperc(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('grpnow', this%grpnow, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('grpnow', this%grpnow(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('froot_leaf', this%froot_leaf, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('froot_leaf', this%froot_leaf(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('stem_leaf', this%stem_leaf, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('stem_leaf', this%stem_leaf(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('croot_stem', this%croot_stem, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('croot_stem', this%croot_stem(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('flivewd', this%flivewd, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('flivewd', this%flivewd(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fcur', this%fcur, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fcur', this%fcur(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fcurdv', this%fcurdv, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fcurdv', this%fcurdv(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('lf_flab', this%lf_flab, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('lf_flab', this%lf_flab(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('lf_fcel', this%lf_fcel, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('lf_fcel', this%lf_fcel(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('lf_flig', this%lf_flig, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('lf_flig', this%lf_flig(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fr_flab', this%fr_flab, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fr_flab', this%fr_flab(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fr_fcel', this%fr_fcel, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fr_fcel', this%fr_fcel(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fr_flig', this%fr_flig, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fr_flig', this%fr_flig(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('leaf_long', this%leaf_long, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('leaf_long', this%leaf_long(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('evergreen', this%evergreen, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('evergreen', this%evergreen(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('stress_decid', this%stress_decid, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('stress_decid', this%stress_decid(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('season_decid', this%season_decid, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('season_decid', this%season_decid(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
     if (use_fruittree) then
-       call ncd_io('perennial', this%perennial, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+       call ncd_io('perennial', this%perennial(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
        if ( .not. readv ) call endrun(msg=' ERROR: perennial not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('mulch_pruning', this%mulch_pruning, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+       call ncd_io('mulch_pruning', this%mulch_pruning(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
        if ( .not. readv ) call endrun(msg=' ERROR: mulch_pruning not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('pftpar20', this%pftpar20, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+       call ncd_io('pftpar20', this%pftpar20(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
        if ( .not. readv ) call endrun(msg=' ERROR: pftpar20 not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('pftpar28', this%pftpar28, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+       call ncd_io('pftpar28', this%pftpar28(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
        if ( .not. readv ) call endrun(msg=' ERROR: pftpar28 not in param file'//errMsg(sourcefile, __LINE__))
     else
        this%perennial(:)     = 0._r8
@@ -807,193 +825,193 @@ contains
     end if
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pftpar29', this%pftpar29, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('pftpar29', this%pftpar29(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pftpar30', this%pftpar30, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('pftpar30', this%pftpar30(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pftpar31', this%pftpar31, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('pftpar31', this%pftpar31(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('a_fix', this%a_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('a_fix', this%a_fix(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('b_fix', this%b_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('b_fix', this%b_fix(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('c_fix', this%c_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('c_fix', this%c_fix(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('s_fix', this%s_fix, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('s_fix', this%s_fix(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('akc_active', this%akc_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('akc_active', this%akc_active(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('akn_active', this%akn_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('akn_active', this%akn_active(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('ekc_active', this%ekc_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('ekc_active', this%ekc_active(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('ekn_active', this%ekn_active, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('ekn_active', this%ekn_active(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('kc_nonmyc', this%kc_nonmyc, 'read', ncid, readvar=readv,   posNOTonfile=.true.)
+    call ncd_io('kc_nonmyc', this%kc_nonmyc(0:npft_last), 'read', ncid, readvar=readv,   posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('kn_nonmyc', this%kn_nonmyc, 'read', ncid, readvar=readv,   posNOTonfile=.true.)
+    call ncd_io('kn_nonmyc', this%kn_nonmyc(0:npft_last), 'read', ncid, readvar=readv,   posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('kr_resorb', this%kr_resorb, 'read', ncid, readvar=readv,   posNOTonfile=.true.)
+    call ncd_io('kr_resorb', this%kr_resorb(0:npft_last), 'read', ncid, readvar=readv,   posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('perecm', this%perecm, 'read', ncid, readvar=readv,         posNOTonfile=.true.)
+    call ncd_io('perecm', this%perecm(0:npft_last), 'read', ncid, readvar=readv,         posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fun_cn_flex_a', this%fun_cn_flex_a, 'read', ncid, readvar=readv,         posNOTonfile=.true.)
+    call ncd_io('fun_cn_flex_a', this%fun_cn_flex_a(0:npft_last), 'read', ncid, readvar=readv,         posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fun_cn_flex_b', this%fun_cn_flex_b, 'read', ncid, readvar=readv,         posNOTonfile=.true.)
+    call ncd_io('fun_cn_flex_b', this%fun_cn_flex_b(0:npft_last), 'read', ncid, readvar=readv,         posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fun_cn_flex_c', this%fun_cn_flex_c, 'read', ncid, readvar=readv,         posNOTonfile=.true.)
+    call ncd_io('fun_cn_flex_c', this%fun_cn_flex_c(0:npft_last), 'read', ncid, readvar=readv,         posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('FUN_fracfixers', this%FUN_fracfixers, 'read', ncid, readvar=readv,         posNOTonfile=.true.)
+    call ncd_io('FUN_fracfixers', this%FUN_fracfixers(0:npft_last), 'read', ncid, readvar=readv,         posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('manunitro', this%manunitro, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('manunitro', this%manunitro(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fleafcn', this%fleafcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fleafcn', this%fleafcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('ffrootcn', this%ffrootcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('ffrootcn', this%ffrootcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fstemcn', this%fstemcn, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('fstemcn', this%fstemcn(0:npft_last), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('rootprof_beta', this%rootprof_beta, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    call ncd_io('rootprof_beta', this%rootprof_beta(0:npft_last,:), 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pconv', this%pconv, 'read', ncid, readvar=readv)
+    call ncd_io('pconv', this%pconv(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pprod10', this%pprod10, 'read', ncid, readvar=readv)
+    call ncd_io('pprod10', this%pprod10(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pprodharv10', this%pprodharv10, 'read', ncid, readvar=readv)
+    call ncd_io('pprodharv10', this%pprodharv10(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('pprod100', this%pprod100, 'read', ncid, readvar=readv)
+    call ncd_io('pprod100', this%pprod100(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('graincn', this%graincn, 'read', ncid, readvar=readv)
+    call ncd_io('graincn', this%graincn(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('mxtmp', this%mxtmp, 'read', ncid, readvar=readv)
+    call ncd_io('mxtmp', this%mxtmp(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('baset', this%baset, 'read', ncid, readvar=readv)
+    call ncd_io('baset', this%baset(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('declfact', this%declfact, 'read', ncid, readvar=readv)
+    call ncd_io('declfact', this%declfact(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('bfact', this%bfact, 'read', ncid, readvar=readv)
+    call ncd_io('bfact', this%bfact(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('aleaff', this%aleaff, 'read', ncid, readvar=readv)
+    call ncd_io('aleaff', this%aleaff(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('arootf', this%arootf, 'read', ncid, readvar=readv)
+    call ncd_io('arootf', this%arootf(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
     if (use_fruittree) then
-       call ncd_io('arootf2', this%arootf2, 'read', ncid, readvar=readv)
+       call ncd_io('arootf2', this%arootf2(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: arootf2 not in param file'//errMsg(sourcefile, __LINE__))
     else
        this%arootf2(:) = 0._r8
     end if
 
-    call ncd_io('astemf', this%astemf, 'read', ncid, readvar=readv)
+    call ncd_io('astemf', this%astemf(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('arooti', this%arooti, 'read', ncid, readvar=readv)
+    call ncd_io('arooti', this%arooti(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('fleafi', this%fleafi, 'read', ncid, readvar=readv)
+    call ncd_io('fleafi', this%fleafi(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
     if (use_fruittree) then
-       call ncd_io('aleafstor', this%aleafstor, 'read', ncid, readvar=readv)
+       call ncd_io('aleafstor', this%aleafstor(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: aleafstor not in param file'//errMsg(sourcefile, __LINE__))
     else
        this%aleafstor(:) = 0._r8
     end if
 
-    call ncd_io('allconsl', this%allconsl, 'read', ncid, readvar=readv)
+    call ncd_io('allconsl', this%allconsl(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('allconss', this%allconss, 'read', ncid, readvar=readv)
+    call ncd_io('allconss', this%allconss(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('crop', this%crop, 'read', ncid, readvar=readv)
+    call ncd_io('crop', this%crop(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('mergetoclmpft', this%mergetoclmpft, 'read', ncid, readvar=readv)
+    call ncd_io('mergetoclmpft', this%mergetoclmpft(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) then
        call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
     end if
 
-    call ncd_io('irrigated', this%irrigated, 'read', ncid, readvar=readv)
+    call ncd_io('irrigated', this%irrigated(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('ztopmx', this%ztopmx, 'read', ncid, readvar=readv)
+    call ncd_io('ztopmx', this%ztopmx(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('laimx', this%laimx, 'read', ncid, readvar=readv)
+    call ncd_io('laimx', this%laimx(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('gddmin', this%gddmin, 'read', ncid, readvar=readv)
+    call ncd_io('gddmin', this%gddmin(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('hybgdd', this%hybgdd, 'read', ncid, readvar=readv)
+    call ncd_io('hybgdd', this%hybgdd(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('lfemerg', this%lfemerg, 'read', ncid, readvar=readv)
+    call ncd_io('lfemerg', this%lfemerg(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('grnfill', this%grnfill, 'read', ncid, readvar=readv)
+    call ncd_io('grnfill', this%grnfill(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('mbbopt', this%mbbopt, 'read', ncid, readvar=readv)
+    call ncd_io('mbbopt', this%mbbopt(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('medlynslope', this%medlynslope, 'read', ncid, readvar=readv)
+    call ncd_io('medlynslope', this%medlynslope(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('medlynintercept', this%medlynintercept, 'read', ncid, readvar=readv)
+    call ncd_io('medlynintercept', this%medlynintercept(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-    call ncd_io('mxmat', this%mxmat, 'read', ncid, readvar=readv)
+    call ncd_io('mxmat', this%mxmat(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
     if (use_fruittree) then
-       call ncd_io('transplant', this%transplant, 'read', ncid, readvar=readv)
+       call ncd_io('transplant', this%transplant(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: transplant not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('lfmat', this%lfmat, 'read', ncid, readvar=readv)
+       call ncd_io('lfmat', this%lfmat(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: lfmat not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('grnrp', this%grnrp, 'read', ncid, readvar=readv)
+       call ncd_io('grnrp', this%grnrp(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: grnrp not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('crequ', this%crequ, 'read', ncid, readvar=readv)
+       call ncd_io('crequ', this%crequ(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: crequ not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('crit_temp', this%crit_temp, 'read', ncid, readvar=readv)
+       call ncd_io('crit_temp', this%crit_temp(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: crit_temp not in param file'//errMsg(sourcefile, __LINE__))
-       call ncd_io('ndays_stor', this%ndays_stor, 'read', ncid, readvar=readv)
+       call ncd_io('ndays_stor', this%ndays_stor(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: ndays_stor not in param file'//errMsg(sourcefile, __LINE__))
     else
        this%transplant(:) = 0._r8
@@ -1005,31 +1023,31 @@ contains
     end if
 
     if (use_fruittree) then
-       call ncd_io('prune_fr', this%prune_fr, 'read', ncid, readvar=readv)
+       call ncd_io('prune_fr', this%prune_fr(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('planting_temp', this%planttemp, 'read', ncid, readvar=readv)
+       call ncd_io('planting_temp', this%planttemp(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('min_planting_temp', this%minplanttemp, 'read', ncid, readvar=readv)
+       call ncd_io('min_planting_temp', this%minplanttemp(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('min_NH_planting_date', this%mnNHplantdate, 'read', ncid, readvar=readv)
+       call ncd_io('min_NH_planting_date', this%mnNHplantdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('min_SH_planting_date', this%mnSHplantdate, 'read', ncid, readvar=readv)
+       call ncd_io('min_SH_planting_date', this%mnSHplantdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('max_NH_planting_date', this%mxNHplantdate, 'read', ncid, readvar=readv)
+       call ncd_io('max_NH_planting_date', this%mxNHplantdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('max_NH_harvest_date', this%mxNHharvdate, 'read', ncid, readvar=readv)
+       call ncd_io('max_NH_harvest_date', this%mxNHharvdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('max_SH_harvest_date', this%mxSHharvdate, 'read', ncid, readvar=readv)
+       call ncd_io('max_SH_harvest_date', this%mxSHharvdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
    
-       call ncd_io('max_SH_planting_date', this%mxSHplantdate, 'read', ncid, readvar=readv)
+       call ncd_io('max_SH_planting_date', this%mxSHplantdate(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
     else
        this%prune_fr(:)      = 0._r8
@@ -1046,55 +1064,55 @@ contains
     ! evaluate 0/0 for every tree and shrub. They are read unconditionally now,
     ! as in the base model.
     !--------------------------------------------------------------------------
-    call ncd_io('cc_leaf',  this%cc_leaf,  'read', ncid, readvar=readv)
+    call ncd_io('cc_leaf',  this%cc_leaf(0:npft_last),  'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('cc_lstem', this%cc_lstem, 'read', ncid, readvar=readv)
+    call ncd_io('cc_lstem', this%cc_lstem(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('cc_dstem', this%cc_dstem, 'read', ncid, readvar=readv)
+    call ncd_io('cc_dstem', this%cc_dstem(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('cc_other', this%cc_other, 'read', ncid, readvar=readv)
+    call ncd_io('cc_other', this%cc_other(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_leaf',  this%fm_leaf,  'read', ncid, readvar=readv)
+    call ncd_io('fm_leaf',  this%fm_leaf(0:npft_last),  'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_lstem', this%fm_lstem, 'read', ncid, readvar=readv)
+    call ncd_io('fm_lstem', this%fm_lstem(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_dstem', this%fm_dstem, 'read', ncid, readvar=readv)
+    call ncd_io('fm_dstem', this%fm_dstem(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_other', this%fm_other, 'read', ncid, readvar=readv)
+    call ncd_io('fm_other', this%fm_other(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_root',  this%fm_root,  'read', ncid, readvar=readv)
+    call ncd_io('fm_root',  this%fm_root(0:npft_last),  'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_lroot', this%fm_lroot, 'read', ncid, readvar=readv)
+    call ncd_io('fm_lroot', this%fm_lroot(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fm_droot', this%fm_droot, 'read', ncid, readvar=readv)
+    call ncd_io('fm_droot', this%fm_droot(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fsr_pft',  this%fsr_pft,  'read', ncid, readvar=readv)
+    call ncd_io('fsr_pft',  this%fsr_pft(0:npft_last),  'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('fd_pft',   this%fd_pft,   'read', ncid, readvar=readv)
+    call ncd_io('fd_pft',   this%fd_pft(0:npft_last),   'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
     ! taper and nstem are optional: the fruit-tree parameter files supply them,
     ! the standard CLM5 file does not. The fallback is applied further down,
     ! once the shrub PFT indices have been resolved from pftname.
-    call ncd_io('taper', this%taper, 'read', ncid, readvar=readv_taper)
-    call ncd_io('nstem', this%nstem, 'read', ncid, readvar=readv_nstem)
+    call ncd_io('taper', this%taper(0:npft_last), 'read', ncid, readvar=readv_taper)
+    call ncd_io('nstem', this%nstem(0:npft_last), 'read', ncid, readvar=readv_nstem)
     ! Read crop planting/harvest params for all crops (not fruittree-specific) --- tboas
-    call ncd_io('planting_temp', this%planttemp, 'read', ncid, readvar=readv)
+    call ncd_io('planting_temp', this%planttemp(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('min_planting_temp', this%minplanttemp, 'read', ncid, readvar=readv)
+    call ncd_io('min_planting_temp', this%minplanttemp(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('min_NH_planting_date', this%mnNHplantdate, 'read', ncid, readvar=readv)
+    call ncd_io('min_NH_planting_date', this%mnNHplantdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('min_SH_planting_date', this%mnSHplantdate, 'read', ncid, readvar=readv)
+    call ncd_io('min_SH_planting_date', this%mnSHplantdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('max_NH_planting_date', this%mxNHplantdate, 'read', ncid, readvar=readv)
+    call ncd_io('max_NH_planting_date', this%mxNHplantdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
-    call ncd_io('max_SH_planting_date', this%mxSHplantdate, 'read', ncid, readvar=readv)
+    call ncd_io('max_SH_planting_date', this%mxSHplantdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
     ! harvest dates only in apple param file --- tboas
-    call ncd_io('max_NH_harvest_date', this%mxNHharvdate, 'read', ncid, readvar=readv)
+    call ncd_io('max_NH_harvest_date', this%mxNHharvdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) this%mxNHharvdate(:) = 1231  ! default: Dec 31
-    call ncd_io('max_SH_harvest_date', this%mxSHharvdate, 'read', ncid, readvar=readv)
+    call ncd_io('max_SH_harvest_date', this%mxSHharvdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) this%mxSHharvdate(:) = 631   ! default: Jun 30 (SH)
 
 !Cover crop flag read-in --- tboas
@@ -1116,7 +1134,7 @@ contains
          character(len=256) :: locfn_cc
          call getfil(covercrop_paramfile, locfn_cc, 0)
          call ncd_pio_openfile(ncid_cc, trim(locfn_cc), 0)
-         call ncd_io('covercrop', this%covercrop, 'read', ncid_cc, readvar=readv)
+         call ncd_io('covercrop', this%covercrop(0:npft_last), 'read', ncid_cc, readvar=readv)
          if (.not. readv) call endrun( &
               msg=' ERROR: variable covercrop not found in covercrop_paramfile' // &
               errMsg(sourcefile, __LINE__))
@@ -1144,16 +1162,16 @@ contains
     ! clm 5 nitrogen variables
     !
     if (use_flexibleCN) then
-       call ncd_io('i_vcad', this%i_vcad, 'read', ncid, readvar=readv)
+       call ncd_io('i_vcad', this%i_vcad(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-       call ncd_io('s_vcad', this%s_vcad, 'read', ncid, readvar=readv)
+       call ncd_io('s_vcad', this%s_vcad(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-       call ncd_io('i_flnr', this%i_flnr, 'read', ncid, readvar=readv)
+       call ncd_io('i_flnr', this%i_flnr(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
 
-       call ncd_io('s_flnr', this%s_flnr, 'read', ncid, readvar=readv)
+       call ncd_io('s_flnr', this%s_flnr(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
     end if
 
@@ -1161,7 +1179,7 @@ contains
     ! Dynamic Root variables for crops
     !
     if ( use_crop .and. use_dynroot )then
-       call ncd_io('root_dmx', this%root_dmx, 'read', ncid, readvar=readv)
+       call ncd_io('root_dmx', this%root_dmx(0:npft_last), 'read', ncid, readvar=readv)
        if ( .not. readv ) call endrun(msg=' ERROR: error in reading in pft data'//errMsg(sourcefile, __LINE__))
     end if
 
@@ -1169,7 +1187,7 @@ contains
 
     call FatesReadPFTs()
 
-    do i = 0, mxpft
+    do i = 0, npft_last   ! tboas: only the PFTs on the parameter file
        if (.not. use_fates)then
           if ( trim(expected_pftnames(i)) /= ' ' .and. &
                trim(adjustl(pftname(i))) /= trim(expected_pftnames(i)) )then
@@ -1272,7 +1290,7 @@ contains
 
     ntree                = nbrdlf_dcd_brl_tree  ! value for last type of tree
     npcropmin            = ntmp_corn            ! first prognostic crop
-    npcropmax            = mxpft                ! last prognostic crop in list
+    npcropmax            = npft_last            ! last prognostic crop in list (tboas: 80 with cover crops)
 
     ! tboas-fix: deferred fallback for the optional woody-allometry parameters.
     ! Placed here because it needs nbrdlf_evr_shrub / nbrdlf_dcd_brl_shrub, which
@@ -1302,10 +1320,10 @@ contains
     ! FIX(SPM,032414) double check if some of these should be on...
 
     if( .not. use_fates ) then
-       if ( npcropmax /= mxpft )then
+       if ( npcropmax /= npft_last )then
           call endrun(msg=' ERROR: npcropmax is NOT the last value'//errMsg(sourcefile, __LINE__))
        end if
-       do i = 0, mxpft
+       do i = 0, npft_last
           if ( this%irrigated(i) == 1.0_r8 .and.                              &
                (i == nc3irrig               .or.                              &
                 i == nirrig_tmp_corn        .or.                              &
@@ -1376,7 +1394,7 @@ contains
     !
     ! !LOCAL VARIABLES:
     integer :: m, merge_type
-    integer :: extra_known_pft(16)   ! tboas-fix: PFTs marked known by name, not by literal index
+    integer :: extra_known_pft(18)   ! tboas-fix: PFTs marked known by name, not by literal index
     character(len=512) :: msg        ! tboas-fix
 
     character(len=*), parameter :: subname = 'set_is_pft_known_to_model'
@@ -1399,7 +1417,8 @@ contains
     ! 1. mxpft = 78 and is_pft_known_to_model is allocated (0:mxpft), so
     !    element 79 was an OUT-OF-BOUNDS WRITE. A DEBUG build with -fcheck=bounds
     !    traps it; a RELEASE build silently corrupts whatever follows the array.
-    ! 2. Per expected_pftnames in InitRead, covercrop_1/covercrop_2 sit at 77/78,
+    ! 2. Per expected_pftnames in InitRead, covercrop_1/covercrop_2 sat at 77/78
+    !    (since moved to 79/80, see InitRead and clm_varpar),
     !    not 78/79, so the intended cover-crop pair was off by one: index 78 was
     !    covercrop_2 and covercrop_1 at 77 was never marked at all.
     !
@@ -1413,6 +1432,13 @@ contains
     ! barley, winter barley, winter rye, potatoes, rapeseed, sugar beet (each
     ! rainfed + irrigated) and the two cover crops. Extend it here when a new
     ! CFT enters a rotation, using the n<crop> name-resolved index.
+    !
+    ! tboas: the cover crops moved from 77/78 to the extra PFTs 79/80 and
+    ! 77/78 are tropical soybean again. With use_covercropping the two
+    ! tropical-soybean CFTs stay marked known, so a transient-crop run keeps the
+    ! same crop columns as before the move (77/78 were known as cover crops) and
+    ! existing restart files keep matching. Without use_covercropping they follow
+    ! mergetoclmpft as in stock CLM5.
     !--------------------------------------------------------------------------
     extra_known_pft = (/ ntmp_corn,  nirrig_tmp_corn,  &   ! maize
                          nbarley,    nirrig_barley,    &   ! spring barley
@@ -1421,7 +1447,9 @@ contains
                          npotatoes,  nirrig_potatoes,  &
                          nrapeseed,  nirrig_rapeseed,  &
                          nsugarbeet, nirrig_sugarbeet, &
-                         ncovercrop_1, ncovercrop_2 /)
+                         ncovercrop_1, ncovercrop_2,   &   ! 79/80, 0 when absent
+                         merge(ntrp_soybean,       0, use_covercropping), &
+                         merge(nirrig_trp_soybean, 0, use_covercropping) /)
 
     do m = 1, size(extra_known_pft)
        ! index 0 means the name was not found in this parameter file (the
@@ -1429,10 +1457,10 @@ contains
        if (extra_known_pft(m) <= 0) cycle
        ! every entry above is a prognostic crop; anything else means the name
        ! lookup in InitRead did not run or the parameter file is inconsistent
-       if (extra_known_pft(m) > mxpft .or. extra_known_pft(m) < npcropmin) then
+       if (extra_known_pft(m) > npft_last .or. extra_known_pft(m) < npcropmin) then
           write(msg,'(a,i0,a,i0,a,i0,a)') trim(subname)//': resolved PFT index ', &
                extra_known_pft(m), ' is outside the crop range [', npcropmin, &
-               ',', mxpft, ']. The parameter file does not match this build.'
+               ',', npft_last, ']. The parameter file does not match this build.'
           call endrun(msg=trim(msg)//errMsg(sourcefile, __LINE__))
        end if
        this%is_pft_known_to_model(extra_known_pft(m)) = .true.
@@ -1445,7 +1473,7 @@ contains
     ! NOTE(wjs, 2015-10-04) Currently, mergetoclmpft is only used for crop types.
     ! However, we handle it more generally here (treating ALL pft types), in case its use
     ! is ever extended to work with non-crop types as well.
-    do m = 1, mxpft
+    do m = 1, npft_last
        merge_type = this%mergetoclmpft(m)
        this%is_pft_known_to_model(merge_type) = .true.
     end do

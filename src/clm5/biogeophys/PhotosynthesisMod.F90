@@ -614,6 +614,8 @@ contains
     allocate( this%psi50       (0:mxpft,nvegwcs) )  ; this%psi50(:,:)      = nan
     allocate( this%ck          (0:mxpft,nvegwcs) )  ; this%ck(:,:)         = nan
     allocate( this%psi_soil_ref(0:mxpft) )          ; this%psi_soil_ref(:) = nan
+    ! tboas: allocated here so readParams can fill only the PFTs on the file
+    allocate( this%lmr_intercept_atkin(0:mxpft) )   ; this%lmr_intercept_atkin(:) = nan
 
     if ( use_hydrstress .and. nvegwcs /= 4 )then
        call endrun(msg='Error:: the Plant Hydraulics Stress methodology is for the spacA function is hardcoded for nvegwcs==4' &
@@ -627,6 +629,7 @@ contains
     !
     ! !USES:
     use ncdio_pio , only : file_desc_t,ncd_io
+    use pftconMod , only : npft_last   ! tboas
     implicit none
 
     ! !ARGUMENTS:
@@ -637,8 +640,9 @@ contains
     character(len=32)  :: subname = 'readParams'
     character(len=100) :: errCode = '-Error reading in parameters file:'
     logical            :: readv ! has variable been read in or not
-    real(r8)           :: temp1d(0:mxpft) ! temporary to read in parameter
-    real(r8)           :: temp2d(0:mxpft,nvegwcs) ! temporary to read in parameter
+    ! tboas: sized to the PFTs on the parameter file (78 or 80, see pftconMod)
+    real(r8), allocatable :: temp1d(:)   ! temporary to read in parameter
+    real(r8), allocatable :: temp2d(:,:) ! temporary to read in parameter
     character(len=100) :: tString ! temp. var for reading
     !-----------------------------------------------------------------------
 
@@ -646,31 +650,33 @@ contains
 
 
     call params_inst%allocParams()
+    allocate(temp1d(0:npft_last), temp2d(0:npft_last,nvegwcs))
 
     tString = "krmax"
     call ncd_io(varname=trim(tString),data=temp1d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%krmax=temp1d
+    params_inst%krmax(0:npft_last)=temp1d
     tString = "psi_soil_ref"
     call ncd_io(varname=trim(tString),data=temp1d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%psi_soil_ref=temp1d
+    params_inst%psi_soil_ref(0:npft_last)=temp1d
     tString = "lmr_intercept_atkin"
     call ncd_io(varname=trim(tString),data=temp1d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%lmr_intercept_atkin=temp1d
+    params_inst%lmr_intercept_atkin(0:npft_last)=temp1d
     tString = "kmax"
     call ncd_io(varname=trim(tString),data=temp2d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%kmax=temp2d
+    params_inst%kmax(0:npft_last,:)=temp2d
     tString = "psi50"
     call ncd_io(varname=trim(tString),data=temp2d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%psi50=temp2d
+    params_inst%psi50(0:npft_last,:)=temp2d
     tString = "ck"
     call ncd_io(varname=trim(tString),data=temp2d, flag='read', ncid=ncid, readvar=readv)
     if ( .not. readv ) call endrun(msg=trim(errCode)//trim(tString)//errMsg(sourcefile, __LINE__))
-    params_inst%ck=temp2d
+    params_inst%ck(0:npft_last,:)=temp2d
+    deallocate(temp1d, temp2d)
 
   end subroutine readParams
 

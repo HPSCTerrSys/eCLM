@@ -44,14 +44,25 @@ module clm_varpar
   integer, parameter :: ndst        =   4     ! number of dust size classes (BGC only)
   integer, parameter :: dst_src_nbr =   3     ! number of size distns in src soil (BGC only)
   integer, parameter :: sz_nbr      = 200     ! number of sub-grid bins in large bin of dust size distribution (BGC only)
-  integer, parameter :: mxpft       =  78    ! maximum number of PFT's for any mode;
+  ! tboas: two PFT bounds since the cover crops became extra PFTs.
+  !   mxpft_surf = 78 : last PFT of the surface-data layout (numpft, cft_lb:cft_ub,
+  !                     64 CFT slots). Surface and land-use files are unchanged.
+  !   mxpft      = 80 : upper bound of every per-PFT parameter array. PFTs 79/80
+  !                     (covercrop_1/2) exist only with use_covercropping = .true.;
+  !                     they have no surface area and are reached only through the
+  !                     rotation switch of patch%itype.
+  ! With use_covercropping = .false. the parameter file has 79 PFTs (0:78) and
+  ! array elements 79:80 are never used.
+  integer, parameter :: mxpft_surf  =  78    ! last PFT index of the surface-data layout
+  integer, parameter :: n_extra_pft =   2    ! extra PFTs appended behind mxpft_surf (cover crops)
+  integer, parameter :: mxpft       =  mxpft_surf + n_extra_pft ! maximum PFT index of per-PFT arrays
   ! FIX(RF,032414) might we set some of these automatically from reading pft-physiology?
   integer, parameter :: numveg      =  16     ! number of veg types (without specific crop)
   integer, parameter :: nlayer      =   3     ! number of VIC soil layer --Added by AWang
   integer            :: nlayert               ! number of VIC soil layer + 3 lower thermal layers
   integer, parameter :: nvariants   =   2     ! number of variants of PFT constants
 
-  integer :: numpft      = mxpft   ! actual # of pfts (without bare)
+  integer :: numpft      = mxpft_surf ! actual # of pfts (without bare); surface layout, see mxpft_surf
   integer :: numcft      =  64    ! actual # of crops (includes unused CFTs that are merged into other CFTs)
   integer :: maxpatch_urb= 5       ! max number of urban patches (columns) in urban landunit
 
@@ -109,7 +120,7 @@ contains
     ! Crop settings and consistency checks
 
     if (use_crop) then
-       numpft      = mxpft   ! actual # of patches (without bare)
+       numpft      = mxpft_surf ! actual # of patches (without bare); extra PFTs have no surface area
        numcft      =  64     ! actual # of crops
     else
        numpft      = numveg  ! actual # of patches (without bare)

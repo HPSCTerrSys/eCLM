@@ -60,9 +60,10 @@ default) mirrors the existing `fertC_patch` / `Corg_FERT`, and is restarted.
 
 `CNBalanceCheckMod` had its abort thresholds hardcoded to `100` gC and gN
 m⁻² per timestep — roughly a season of NPP, i.e. the check was off. They are
-back at the CLM5 default `1e-7`, now via `cn_balance_tol_c` / `cn_balance_tol_n`
-so a tolerance can be widened *deliberately and visibly* while debugging. Any
-value above `1e-6` prints a "do not use for production" warning at startup.
+back at the CLM5 default `1e-7`, fixed in the code (`cn_balance_tol_c` /
+`cn_balance_tol_n` parameters in `CNBalanceCheckMod`). The former namelist
+entries of the same name are removed; an `lnd_in` that still sets them stops
+at startup.
 
 The underlying imbalance is also fixed. `covercrop_switch_ivt` set
 `xsmrpool_patch(p) = 0`, and `xsmrpool` is inside `totc_patch` — so that
@@ -114,9 +115,8 @@ rank, with no `masterproc` guard — on rotation dates that is O(10⁵) lines pe
 rank at 1 km, and the `coldtolerance` and `cbalance warning` traces fired every
 timestep.
 
-They are now behind `debug_covercrop`, a `logical, parameter` in `clm_varctl`
-(default `.false.`), so the compiler removes them entirely. Set it to `.true.`
-and rebuild for single-point debugging.
+They are removed, together with the `debug_covercrop` switch that guarded
+them in an intermediate version.
 
 ---
 
@@ -125,8 +125,6 @@ and rebuild for single-point debugging.
 | Variable | Type | Default | Meaning |
 |---|---|---|---|
 | `manure_nh4_frac` | real | 0.25 | Ammoniacal fraction of applied manure N. The rest becomes organic N in litter. Range-checked to [0,1]. |
-| `cn_balance_tol_c` | real | 1e-7 | C mass-conservation abort threshold, gC/m²/timestep. |
-| `cn_balance_tol_n` | real | 1e-7 | N mass-conservation abort threshold, gN/m²/timestep. |
 
 The Python namelist generator does not need to know about these; the Fortran
 defaults apply when they are absent from `lnd_in`.
@@ -155,6 +153,35 @@ The `manure_freq_years` gate now applies to the ammoniacal N on both paths.
 Because the new block sits before the perennial branch, fruit-tree patches also
 receive manure for the first time -- `FruitTreePhenology` writes no `fertC` /
 `fertN` of its own, so with `manure_apply_month = 0` perennials still get none.
+
+## 8. Cover crops as extra PFTs 79/80 (branch `covercrop_extra_pfts`)
+
+The cover crops used to replace tropical soybean at PFT 77/78. They are now
+appended behind the stock CLM5 list, so 77/78 are tropical soybean again.
+
+- `clm_varpar`: `mxpft_surf = 78` keeps the surface layout (`numpft`,
+  `cft_lb:cft_ub`, 64 CFT slots); `mxpft = 80` sizes every per-PFT array.
+  Surface data and rotation files are unchanged.
+- `pftconMod`: expected names 79/80 = `covercrop_1`/`covercrop_2` only with
+  `use_covercropping`; the parameter file must then have 81 PFTs, otherwise
+  79. Parameters are read into `0:npft_last` (78 or 80), so the stock file
+  still loads with the switch off. With the switch on, tropical soybean stays
+  marked known, so transient-crop runs keep the same crop columns as before.
+- `dynCovercropFileMod`: the last two CFT slots (62/63) of a rotation file are
+  read as `covercrop_1`/`covercrop_2`; tropical soybean cannot be a rotation
+  crop with `use_covercropping`.
+- Arrays indexed by `patch%itype` resized or guarded: planting dates
+  (`CNPhenologyMod`), photosynthesis parameters, MEGAN and fire emission
+  factors (cover crops take the `c3_crop` factor), `PCT_CFT` diagnostic,
+  transient crop weights (`dyncropFileMod` falls back to the column's CFT),
+  irrigation merge in `surfrdUtilsMod` (`cft_ub` instead of `npcropmax`).
+- Tools: `docs/tools/make_covercrop_paramfile.py` converts a 79-PFT file with
+  the cover crops at 77/78 into the 81-PFT file (tropical soybean from a stock
+  file); `make_rotation_landuse.py` always writes 64 CFT slots.
+
+Check after building: a run with `use_covercropping = .false.` and the stock
+79-PFT file must be bitwise identical to the previous build; a cover-crop run
+with the converted 81-PFT file should reproduce the previous cover-crop run.
 
 ## Not addressed here
 

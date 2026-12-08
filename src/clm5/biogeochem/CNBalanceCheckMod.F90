@@ -12,8 +12,6 @@ module CNBalanceCheckMod
   use abortutils                      , only : endrun
   use clm_varctl                      , only : iulog, use_nitrif_denitrif
   use clm_varctl                      , only : use_crop, use_cfert  ! tboas: use_cfert for organic C balance
-  use clm_varctl                      , only : debug_covercrop      ! tboas-fix
-  use clm_varctl                      , only : cn_balance_tol_c, cn_balance_tol_n  ! tboas-fix
   use clm_time_manager                , only : get_step_size
   use CNVegNitrogenFluxType           , only : cnveg_nitrogenflux_type
   use CNVegNitrogenStateType          , only : cnveg_nitrogenstate_type
@@ -45,6 +43,11 @@ module CNBalanceCheckMod
      procedure , private :: InitAllocate 
   end type cn_balance_type
   !
+
+  ! tboas-fix: C and N mass-conservation abort thresholds (gC or gN /m2/timestep),
+  ! the CLM5 defaults. Formerly the namelist entries cn_balance_tol_c/_n, now fixed.
+  real(r8), parameter, private :: cn_balance_tol_c = 1.e-7_r8
+  real(r8), parameter, private :: cn_balance_tol_n = 1.e-7_r8
 
   character(len=*), parameter, private :: sourcefile = &
        __FILE__
@@ -207,8 +210,8 @@ contains
               (col_endcb(c) - col_begcb(c))
 
          ! check for significant errors
-         ! tboas-fix: threshold restored to the CLM5 default (1e-7 gC/m2/timestep),
-         ! now via a namelist knob. It had been hardcoded to 100 gC/m2/timestep --
+         ! tboas-fix: threshold restored to the CLM5 default (1e-7 gC/m2/timestep,
+         ! cn_balance_tol_c in the module header). It had been hardcoded to 100 gC/m2/timestep --
          ! about a season of NPP -- which disabled the check rather than fixing the
          ! underlying imbalance (xsmrpool was being zeroed on crop-rotation switches
          ! without an accounting flux; see dynCovercropFileMod::covercrop_switch_ivt).
@@ -218,9 +221,6 @@ contains
          end if
          ! tboas-fix: this warning fired for every column on every timestep from
          ! every rank with no masterproc guard. Kept for single-point debugging only.
-         if (debug_covercrop .and. abs(col_errcb(c)) > 1e-8_r8) then
-            write(iulog,*) 'cbalance warning',c,col_errcb(c),col_endcb(c)
-         end if
 
 
 
@@ -374,8 +374,8 @@ contains
          col_errnb(c) = (col_ninputs(c) - col_noutputs(c))*dt - &
               (col_endnb(c) - col_begnb(c))
 
-         ! tboas-fix: threshold restored to the CLM5 default (1e-7 gN/m2/timestep),
-         ! now via a namelist knob. It had been hardcoded to 100 gN/m2/timestep,
+         ! tboas-fix: threshold restored to the CLM5 default (1e-7 gN/m2/timestep,
+         ! cn_balance_tol_n in the module header). It had been hardcoded to 100 gN/m2/timestep,
          ! which disabled the check entirely.
          if (abs(col_errnb(c)) > cn_balance_tol_n) then
             err_found = .true.
@@ -384,11 +384,6 @@ contains
 
          ! tboas-fix: guarded; this fired for every column, every timestep, on
          ! every rank once the threshold above was loosened.
-         if (debug_covercrop .and. abs(col_errnb(c)) > cn_balance_tol_n) then
-            write(iulog,*) 'nbalance warning',c,col_errnb(c),col_endnb(c)
-            write(iulog,*)'inputs,ffix,nfix,ndep = ',ffix_to_sminn(c)*dt,nfix_to_sminn(c)*dt,ndep_to_sminn(c)*dt
-            write(iulog,*)'outputs,lch,roff,dnit = ',smin_no3_leached(c)*dt, smin_no3_runoff(c)*dt,f_n2o_nit(c)*dt
-         end if
 
       end do ! end of columns loop
 
