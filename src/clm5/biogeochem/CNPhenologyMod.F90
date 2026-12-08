@@ -2885,8 +2885,13 @@ contains
                   ! code in the same time step where the planting transfer originally
                   ! occurred.
                   !write (iulog,*)  'plant not emerged'
-                  crop_seedc_to_leaf(p) = crop_seedc_to_leaf(p) - leafc_xfer(p)/dt
-                  crop_seedn_to_leaf(p) = crop_seedn_to_leaf(p) - leafn_xfer(p)/dt
+                  ! tboas-fix: the planting branch also seeds frootc_xfer/frootn_xfer
+                  ! from the deficit (crop_seedc_to_leaf includes them), so they must be
+                  ! returned here too. Zeroing them without this flux lost ~0.1 gC/m2
+                  ! per non-emerged crop (e.g. a late-sown cover crop terminated on
+                  ! 31 March), which the old 1e-1 balance tolerance had hidden.
+                  crop_seedc_to_leaf(p) = crop_seedc_to_leaf(p) - leafc_xfer(p)/dt - frootc_xfer(p)/dt
+                  crop_seedn_to_leaf(p) = crop_seedn_to_leaf(p) - leafn_xfer(p)/dt - frootn_xfer(p)/dt
                   leafc_xfer(p) = 0._r8
                   leafn_xfer(p) = leafc_xfer(p) / leafcn(ivt(p))
                   frootc_xfer(p) = 0._r8
