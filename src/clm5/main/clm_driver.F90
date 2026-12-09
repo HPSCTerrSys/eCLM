@@ -14,6 +14,9 @@ module clm_driver
   use clm_varctl             , only : use_crop, ndep_from_cpl
   use clm_varctl             , only : use_soil_moisture_streams
   use clm_time_manager       , only : get_nstep, is_beg_curr_day
+#if defined(COUP_OAS_ICON) || defined(COUP_OAS_PFL)
+  use clm_time_manager       , only : get_step_size
+#endif
   use clm_time_manager       , only : get_prev_date, is_first_step
   use clm_varpar             , only : nlevsno, nlevgrnd
   use clm_varorb             , only : obliqr
@@ -111,6 +114,12 @@ contains
     use clm_time_manager     , only : get_curr_date
     use clm_varctl           , only : use_lai_streams
     use SatellitePhenologyMod, only : lai_advance
+#ifdef COUP_OAS_ICON
+    use oas_sendReceiveMod,    only : oas_send_icon
+#endif
+#ifdef COUP_OAS_PFL
+   use oas_sendReceiveMod,     only : oas_send_parflow
+#endif
     !
     ! !ARGUMENTS:
     implicit none
@@ -129,6 +138,9 @@ contains
     !
     ! !LOCAL VARIABLES:
     integer              :: nstep                   ! time step number
+#if defined(COUP_OAS_ICON) || defined(COUP_OAS_PFL)
+    integer              :: time_elapsed            ! elapsed time (dtime * nstep)
+#endif
     integer              :: nc, c, p, l, g          ! indices
     integer              :: nclumps                 ! number of clumps on this processor
     integer              :: yr                      ! year (0, ...)
@@ -1076,6 +1088,26 @@ contains
     call t_stopf('lnd2atm')
 
     ! ============================================================================
+    ! Send coupled fields to ICON and/or Parflow.
+    ! ============================================================================
+#if defined(COUP_OAS_ICON) || defined(COUP_OAS_PFL)
+    nstep = get_nstep()
+    time_elapsed = get_step_size() * nstep
+#endif
+
+#if defined(COUP_OAS_ICON)
+    call t_startf('oas_send_icon')
+    call oas_send_icon(bounds_proc, time_elapsed, lnd2atm_inst)
+    call t_stopf('oas_send_icon')
+#endif
+
+#if defined(COUP_OAS_PFL)
+    call t_startf('oas_send_parflow')
+    call oas_send_parflow(bounds_proc, time_elapsed, lnd2atm_inst)
+    call t_stopf('oas_send_parflow')
+#endif
+
+    ! ============================================================================
     ! Determine gridcell averaged properties to send to glc
     ! ============================================================================
 
@@ -1224,6 +1256,9 @@ contains
     use WaterStateType     , only : waterstate_type
     use WaterFluxType      , only : waterflux_type
     use EnergyFluxType     , only : energyflux_type
+#ifdef COUP_OAS_PFL
+    use landunit_varcon    , only : istsoil, istcrop
+#endif
     !
     ! !ARGUMENTS:
     type(bounds_type)     , intent(in)    :: bounds  
@@ -1257,6 +1292,7 @@ contains
 #ifdef COUP_OAS_PFL
          pfl_psi            => waterstate_inst%pfl_psi_col               , & ! Input:  [real(r8) (:,:) ]  COUP_OAS_PFL
          pfl_h2osoi_liq     => waterstate_inst%pfl_h2osoi_liq_col        , & ! Input:  [real(r8) (:,:) ]  COUP_OAS_PFL
+         h2osfc             => waterstate_inst%h2osfc_col                , & ! Output: [real(r8) (:)   ]  surface water (mm)
 #endif
          elai               => canopystate_inst%elai_patch               , & ! Input:  [real(r8) (:)   ]  one-sided leaf area index with burying by snow    
          esai               => canopystate_inst%esai_patch               , & ! Input:  [real(r8) (:)   ]  one-sided stem area index with burying by snow    
@@ -1306,13 +1342,19 @@ contains
       end do
 
 #ifdef COUP_OAS_PFL
-      ! TSMP/bldsva/intf_oas3/clm3_5/mct/receive_fld_2pfl.F90
-      ! COUP_OAS_PFL
-      do f = 1, num_soilc
-        c = filter_soilc(f)
-        g = col%gridcell(c)  
-        pfl_psi(c,:) = atm2lnd_inst%pfl_psi_grc(g,:)
-        pfl_h2osoi_liq(c,:) = atm2lnd_inst%pfl_h2osoi_liq_grc(g,:)
+      ! Cover every column that soilwater_parflow will later overwrite.
+      do f = 1, num_nolakec
+        c = filter_nolakec(f)
+        if (col%hydrologically_active(c)) then
+          g = col%gridcell(c)
+          pfl_psi(c,:) = atm2lnd_inst%pfl_psi_grc(g,:)
+          pfl_h2osoi_liq(c,:) = atm2lnd_inst%pfl_h2osoi_liq_grc(g,:)
+          ! ParFlow's positive pressure head of the top cell is the ponding depth.
+          ! Surface water is diagnosed from it to sync eCLM and ParFlow state.
+          if (lun%itype(col%landunit(c)) == istsoil .or. lun%itype(col%landunit(c)) == istcrop) then
+            h2osfc(c) = max(0._r8, pfl_psi(c,1))
+          end if
+        end if
       end do
 #endif
     end associate
