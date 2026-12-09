@@ -19,8 +19,8 @@ Common settings:
 ```
 eCLM_FYM_testcase/
   inputs/    surface, domain, restart, both parameter files, rotation files
-  scripts/   stage_inputs.sh, make_derus_rotation_landuse.py, make_cc_landuse.py/.ipynb,
-             setup_testcase.py/.ipynb
+  scripts/   stage_inputs.sh, make_derus_rotation_landuse.py, make_cc_landuse.py,
+             setup_testcase.py
   cases/     one folder per case, written by setup_testcase
 ```
 

@@ -123,6 +123,22 @@ from `covercrop_paramfile` specifically, and a mismatch here silently reads
 crop parameters and cover-crop flags from two different sources. Both flags
 default to `.false.`, so an existing case is unaffected until you set them.
 
+**Parameter file size.** The cover crops are extra PFTs 79/80, appended behind
+the stock CLM5 list (77/78 are tropical soybean again). With
+`use_covercropping = .true.` the parameter file must have **81 PFTs**; without
+it, the stock **79**. The model stops at startup with a clear message if the
+file and the switch do not match. Convert an older 79-PFT file that carries the
+cover crops at 77/78 with
+
+```bash
+python3 docs/tools/make_covercrop_paramfile.py --tuned <old79>.nc \
+    --stock <stock clm5_params>.nc --out <new81>.nc [--out79 <new79>.nc]
+```
+
+Rotation files keep 64 CFT slots and mark the cover crops in the last two
+(62/63), so existing rotation files work unchanged. `PCT_CFT` in the history
+output does not count a patch while it carries a cover crop; use `IVT`.
+
 ### Request diagnostics
 
 Add to `hist_fincl1`:
@@ -186,8 +202,6 @@ organic carbon. This branch routes it as both a carbon and a nitrogen input.
   manure_nh4_frac        = 0.25
   manure_apply_month     = 0
   manure_apply_day       = 1
-  cn_balance_tol_c       = 1.0e-7
-  cn_balance_tol_n       = 1.0e-7
 /
 ```
 
@@ -236,13 +250,12 @@ frequent amendment.
 surface layer only (surface spreading). A positive depth distributes it over
 soil layers down to that depth (incorporation).
 
-**Balance checks are live**, not effectively disabled — tolerances default
-to `1e-7`, not the historical `100`. A run that used to complete under the
+**Balance checks are live**, not effectively disabled — tolerances are fixed
+at `1e-7` in `CNBalanceCheckMod`, not the historical `100`, and are no longer
+namelist entries (remove `cn_balance_tol_c`/`_n` from existing `lnd_in`). A run that used to complete under the
 old, effectively-disabled tolerance may now abort. If it aborts specifically
 on a manure application date, the correct fix is spreading the pulse over
-the crop's `ndays_on` window rather than widening `cn_balance_tol_c`/`_n` —
-widening the tolerance defeats the purpose of tightening it in the first
-place.
+the crop's `ndays_on` window, not loosening the tolerance.
 
 ### Diagnostics
 

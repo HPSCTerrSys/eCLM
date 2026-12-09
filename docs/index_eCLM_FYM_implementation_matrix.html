@@ -398,8 +398,6 @@
         <tr><td class="k">covercrop_paramfile</td><td class="v">clm5_params_*.nc</td><td><span class="tag r">rotation</span></td><td>Parameters for the cover-crop PFTs (77, 78).</td></tr>
         <tr><td class="k">use_fruittree</td><td class="v">.true.</td><td><span class="tag r">rotation</span></td><td>Enables the perennial fruit-tree crop types.</td></tr>
         <tr><td class="k">use_grainproduct</td><td class="v">.true.</td><td><span class="tag c">carbon</span></td><td>Sends harvested grain to a product pool instead of returning it to litter.</td></tr>
-        <tr><td class="k">cn_balance_tol_c</td><td class="v">1e-7</td><td><span class="tag c">carbon</span></td><td>Carbon balance tolerance, now namelist-controlled — was hardcoded at 100, i.e. effectively disabled.</td></tr>
-        <tr><td class="k">cn_balance_tol_n</td><td class="v">1e-7</td><td><span class="tag n">nitrogen</span></td><td>Nitrogen balance tolerance.</td></tr>
       </tbody>
     </table>
   </div>
@@ -420,7 +418,7 @@
         <tr><td class="k">CNVeg*StateType</td><td>AD-spinup reseed used <code>l</code> before assignment</td><td>Rescaling applied to the wrong column; deadstem pools were also missing from the rescale.</td></tr>
         <tr><td class="k">dynCovercropFileMod</td><td>Cover-crop switch zeroed <code>xsmrpool</code></td><td>Mass was destroyed at every switch; now moved to a loss pool with a paired drain.</td></tr>
         <tr><td class="k">rotation termination</td><td>Unguarded branch on PFT switch</td><td>Killed every two-crop rotation without an intervening cover crop — control runs included.</td></tr>
-        <tr><td class="k">CNBalanceCheckMod</td><td>Tolerance hardcoded at 100</td><td>The balance check could not fail. Now namelist-controlled at 1e-7 and passing at regional scale.</td></tr>
+        <tr><td class="k">CNBalanceCheckMod</td><td>Tolerance hardcoded at 100</td><td>The balance check could not fail. Now fixed at 1e-7 in the code (no namelist entry) and passing at regional scale.</td></tr>
       </tbody>
     </table>
   </div>
