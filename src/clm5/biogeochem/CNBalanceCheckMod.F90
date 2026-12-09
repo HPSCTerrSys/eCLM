@@ -44,6 +44,11 @@ module CNBalanceCheckMod
   end type cn_balance_type
   !
 
+  ! tboas-fix: C and N mass-conservation abort thresholds (gC or gN /m2/timestep),
+  ! the CLM5 defaults. Formerly the namelist entries cn_balance_tol_c/_n, now fixed.
+  real(r8), parameter, private :: cn_balance_tol_c = 1.e-7_r8
+  real(r8), parameter, private :: cn_balance_tol_n = 1.e-7_r8
+
   character(len=*), parameter, private :: sourcefile = &
        __FILE__
   !-----------------------------------------------------------------------
@@ -208,9 +213,6 @@ contains
             err_found = .true.
             err_index = c
          end if
-         if (abs(col_errcb(c)) > 1e-8_r8) then
-            write(iulog,*) 'cbalance warning',c,col_errcb(c),col_endcb(c)
-         end if
 
 
 
@@ -367,12 +369,6 @@ contains
          if (abs(col_errnb(c)) > 1e-3_r8) then
             err_found = .true.
             err_index = c
-         end if
-         
-          if (abs(col_errnb(c)) > 1e-7_r8) then
-            write(iulog,*) 'nbalance warning',c,col_errnb(c),col_endnb(c)
-            write(iulog,*)'inputs,ffix,nfix,ndep = ',ffix_to_sminn(c)*dt,nfix_to_sminn(c)*dt,ndep_to_sminn(c)*dt
-            write(iulog,*)'outputs,lch,roff,dnit = ',smin_no3_leached(c)*dt, smin_no3_runoff(c)*dt,f_n2o_nit(c)*dt
          end if
 
       end do ! end of columns loop

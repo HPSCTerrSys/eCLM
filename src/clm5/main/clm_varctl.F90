@@ -367,7 +367,6 @@ character(len=fname_len), public :: covercrop_paramfile = ' '  ! tboas
 
   logical, public :: use_nguardrail      = .false.
 
-! tboas: namelist parameter for optional organic carbon fertilizer from manure
 logical, public :: use_cfert            = .false.
   real(r8), public :: manure_CN_ratio      = 25.0_r8  ! tboas: C:N ratio for farmyard manure (cfert_inparm)
   ! tboas-fix: ammoniacal (immediately plant-available) fraction of the applied

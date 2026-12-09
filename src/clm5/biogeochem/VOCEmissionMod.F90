@@ -103,6 +103,7 @@ contains
     use shr_megan_mod   , only : shr_megan_factors_file
     use MEGANFactorsMod , only : megan_factors_init, megan_factors_get
     use clm_varpar      , only : mxpft
+    use pftconMod       , only : nc3crop   ! tboas
     !
     ! !ARGUMENTS:
     class(vocemis_type) :: this
@@ -126,9 +127,13 @@ contains
     
     meg_cmp => shr_megan_linkedlist
     do while(associated(meg_cmp))
-       allocate(meg_cmp%emis_factors(numpft))
+       ! tboas: sized to mxpft because patch%itype reaches the extra cover-crop
+       ! PFTs (79/80), which the MEGAN file does not cover; they take the
+       ! generic crop (c3_crop) factor.
+       allocate(meg_cmp%emis_factors(mxpft))
        call megan_factors_get( trim(meg_cmp%name), factors, class_num, molec_wght )
        meg_cmp%emis_factors(1:numpft) = factors(1:numpft)
+       meg_cmp%emis_factors(numpft+1:mxpft) = factors(nc3crop)
        meg_cmp%class_number = class_num
        meg_cmp%molec_weight = molec_wght
        meg_cmp => meg_cmp%next_megcomp

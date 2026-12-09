@@ -14,7 +14,7 @@ module CNPhenologyMod
   use shr_log_mod                     , only : errMsg => shr_log_errMsg
   use shr_sys_mod                     , only : shr_sys_flush
   use decompMod                       , only : bounds_type
-  use clm_varpar                      , only : numpft, nlevdecomp_full
+  use clm_varpar                      , only : mxpft, nlevdecomp_full
   use clm_varctl                      , only : manure_nh4_frac  ! tboas-fix
   use clm_varctl                      , only : iulog, use_cndv, use_cfert, manure_CN_ratio, &
        manure_freq_years, manure_apply_month, manure_apply_day  ! tboas
@@ -2883,8 +2883,13 @@ contains
                   ! code in the same time step where the planting transfer originally
                   ! occurred.
                   !write (iulog,*)  'plant not emerged'
-                  crop_seedc_to_leaf(p) = crop_seedc_to_leaf(p) - leafc_xfer(p)/dt
-                  crop_seedn_to_leaf(p) = crop_seedn_to_leaf(p) - leafn_xfer(p)/dt
+                  ! tboas-fix: the planting branch also seeds frootc_xfer/frootn_xfer
+                  ! from the deficit (crop_seedc_to_leaf includes them), so they must be
+                  ! returned here too. Zeroing them without this flux lost ~0.1 gC/m2
+                  ! per non-emerged crop (e.g. a late-sown cover crop terminated on
+                  ! 31 March), which the old 1e-1 balance tolerance had hidden.
+                  crop_seedc_to_leaf(p) = crop_seedc_to_leaf(p) - leafc_xfer(p)/dt - frootc_xfer(p)/dt
+                  crop_seedn_to_leaf(p) = crop_seedn_to_leaf(p) - leafn_xfer(p)/dt - frootn_xfer(p)/dt
                   leafc_xfer(p) = 0._r8
                   leafn_xfer(p) = leafc_xfer(p) / leafcn(ivt(p))
                   frootc_xfer(p) = 0._r8
@@ -2967,9 +2972,10 @@ contains
 
     allocate( inhemi(bounds%begp:bounds%endp) )
 
-    allocate( minplantjday(0:numpft,inSH)) ! minimum planting julian day
-    allocate( maxplantjday(0:numpft,inSH)) ! maximum planting julian day
-    allocate( maxharvjday(0:numpft,inSH)) ! maximum harvest julian day (added by O.Dombrowski)
+    ! tboas: indexed by patch%itype, which reaches the extra cover-crop PFTs 79/80
+    allocate( minplantjday(0:mxpft,inSH)) ! minimum planting julian day
+    allocate( maxplantjday(0:mxpft,inSH)) ! maximum planting julian day
+    allocate( maxharvjday(0:mxpft,inSH)) ! maximum harvest julian day (added by O.Dombrowski)
 
     ! Julian day for the start of the year (mid-winter)
     jdayyrstart(inNH) =   1
