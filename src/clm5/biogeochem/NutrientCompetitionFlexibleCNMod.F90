@@ -25,6 +25,7 @@ module NutrientCompetitionFlexibleCNMod
   use PatchType           , only : patch
   use NutrientCompetitionMethodMod, only : nutrient_competition_method_type
   use NutrientCompetitionMethodMod, only : params_inst
+  use clm_varctl          , only : iulog
   !
   implicit none
   private
@@ -195,7 +196,8 @@ contains
     use clm_varctl            , only : downreg_opt
     use clm_varctl            , only : CN_residual_opt
     use clm_varctl            , only : CN_partition_opt
-    use clm_time_manager       , only : get_step_size, get_curr_calday
+    use clm_time_manager       , only : get_step_size
+    use clm_time_manager       , only : get_curr_calday
     use CNVegStateType        , only : cnveg_state_type
     use CropType              , only : crop_type
     use CanopyStateType        , only : canopystate_type
@@ -239,7 +241,7 @@ contains
     real(r8) :: f5                 ! grain allocation parameter
     real(r8) :: cng                ! C:N ratio for grain (= cnlw for now; slevis)
     real(r8) :: dt                 ! model time step
-    real(r8):: fsmn(bounds%begp:bounds%endp)  ! A temperate variable for adjusting FUN uptakes
+    real(r8):: fsmn(bounds%begp:bounds%endp)  ! A emperate variable for adjusting FUN uptakes
 
     real(r8):: frootcn_storage_actual       										
     real(r8):: frootcn_actual               	
@@ -1335,12 +1337,13 @@ contains
     ! !USES:
     use pftconMod              , only : npcropmin, pftcon
     use pftconMod              , only : ntmp_soybean, nirrig_tmp_soybean
-    !use pftconMod              , only : ntrp_soybean, nirrig_trp_soybean
+    use pftconMod              , only : ntrp_soybean, nirrig_trp_soybean
     use clm_varcon             , only : secspday, dzsoi_decomp
     use clm_varctl             , only : use_c13, use_c14
     use clm_varctl             , only : nscalar_opt, plant_ndemand_opt, substrate_term_opt, temp_scalar_opt
     use clm_varpar             , only : nlevdecomp
-    use clm_time_manager       , only : get_step_size,get_curr_calday
+    use clm_time_manager       , only : get_step_size
+    use clm_time_manager       , only : get_curr_calday
     use CanopyStateType        , only : canopystate_type
     use PhotosynthesisMod      , only : photosyns_type
     use CropType               , only : crop_type
@@ -1577,7 +1580,6 @@ contains
          else if (ivt(p) >= npcropmin) then
             if (croplive(p)) mr = mr + livestem_mr(p) + grain_mr(p)
          end if     ! carbon flux available for allocation
-         ! carbon flux available for allocation
          availc(p) = gpp(p) - mr
 
          ! new code added for isotope calculations, 7/1/05, PET
@@ -1767,10 +1769,8 @@ contains
 
                ! Phase 1 completed:
                ! ==================
-                  ! if hui is less than the number of gdd needed for filling of
-                  ! grain
-                  ! leaf emergence also has to have taken place for lai changes to
-                  ! occur
+               ! if hui is less than the number of gdd needed for filling of grain
+               ! leaf emergence also has to have taken place for lai changes to occur
                ! and carbon assimilation
                ! Next phase: leaf emergence to start of leaf decline
 
@@ -1807,8 +1807,7 @@ contains
 
                   ! Phase 2 completed:
                   ! ==================
-                     ! shift allocation either when enough gdd are accumulated or
-                     ! maximum number
+                  ! shift allocation either when enough gdd are accumulated or maximum number
                   ! of days has elapsed since planting
 
                else if (hui(p) >= huigrain(p)) then
@@ -1821,8 +1820,7 @@ contains
                           huigrain(p)),1._r8)**allconss(ivt(p)) )))
                   end if
 
-                     ! If crops have hit peaklai, then set leaf allocation to small
-                     ! value
+                  ! If crops have hit peaklai, then set leaf allocation to small value
                   if (peaklai(p) == 1) then 
                      aleaf(p) = 1.e-5_r8
                   else if (aleafi(p) > aleaff(ivt(p))) then
@@ -1832,10 +1830,27 @@ contains
                           huigrain(p)),1._r8)**allconsl(ivt(p)) )))
                   end if
 
+                  !Beth's retranslocation of leafn, stemn, rootn to organ
+                  !Filter excess plant N to retransn pool for organ N
+                  !Only do one time then hold grain_flag till onset next season
+
+                  ! slevis: Will astem ever = astemf exactly?
+                  ! Beth's response: ...looks like astem can equal astemf under the right circumstances.
+                  !It might be worth a rewrite to capture what I was trying to do, but the retranslocation for
+                  !corn and wheat begins at the beginning of the grain fill stage, but for soybean I was holding it
+                  !until after the leaf and stem decline were complete. Looking at how astem is calculated, once the
+                  !stem decline is near complete, astem should (usually) be set to astemf. The reason for holding off
+                  !on soybean is that the retranslocation scheme begins at the beginning of the grain phase, when the
+                  !leaf and stem are still growing, but declining. Since carbon is still getting allocated and now
+                  !there is more nitrogen available, the nitrogen can be diverted from grain. For corn and wheat
+                  !the impact was probably enough to boost productivity, but for soybean the nitrogen was better off
+                  !fulfilling the grain fill. It seems that if the peak lai is reached for soybean though that this
+                  !would be bypassed altogether, not the intended outcome. I checked several of my output files and
+                  !they all seemed to be going through the retranslocation loop for soybean - good news.
 
                   if (astem(p) == astemf(ivt(p)) .or. &
-                       (ivt(p) /= ntmp_soybean .and. ivt(p) /= nirrig_tmp_soybean) ) then !.and.&
-                        !ivt(p) /= ntrp_soybean .and. ivt(p) /= nirrig_trp_soybean)) then
+                       (ivt(p) /= ntmp_soybean .and. ivt(p) /= nirrig_tmp_soybean .and.&
+                        ivt(p) /= ntrp_soybean .and. ivt(p) /= nirrig_trp_soybean)) then
                      if (grain_flag(p) == 0._r8) then
                         t1 = 1 / dt
                         leafn_to_retransn(p) = t1 * max(leafn(p)- (leafc(p) / fleafcn(ivt(p))),0._r8)
