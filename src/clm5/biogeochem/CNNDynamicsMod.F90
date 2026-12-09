@@ -9,7 +9,13 @@ module CNNDynamicsMod
   use shr_kind_mod                    , only : r8 => shr_kind_r8
   use decompMod                       , only : bounds_type
   use clm_varcon                      , only : dzsoi_decomp, zisoi
+  use clm_varpar                       , only : nlevdecomp
+  use clm_varctl                       , only : manure_fmet, manure_fcel, manure_flig, &
+                                                manure_injection_depth  ! tboas: cfert_inparm params
+  use clm_varctl                       , only : manure_freq_years, manure_apply_month, &
+                                                manure_apply_day  ! tboas: timing/frequency params
   use clm_varctl                      , only : use_nitrif_denitrif, use_vertsoilc, nfix_timeconst
+  use clm_varctl                       , only : use_cfert, use_crop  ! tboas: use_cfert for organic C fert
   use subgridAveMod                   , only : p2c
   use atm2lndType                     , only : atm2lnd_type
   use CNVegStateType                  , only : cnveg_state_type
@@ -34,6 +40,7 @@ module CNNDynamicsMod
   public :: CNNDeposition               ! Update N deposition rate from atm forcing
   public :: CNNFixation                 ! Update N Fixation rate
   public :: CNNFert                     ! Update N fertilizer for crops
+  public :: CNCSoilFert          ! tboas: route organic C fertilizer into litter pools
   public :: CNSoyfix                    ! N Fixation for soybeans
   public :: CNFreeLivingFixation        ! N free living fixation
 
@@ -290,6 +297,124 @@ contains
     end associate
 
   end subroutine CNNFert
+
+  !-----------------------------------------------------------------------
+  subroutine CNCSoilFert(bounds, num_soilc, filter_soilc, cnveg_carbonflux_inst, &
+       cnveg_nitrogenflux_inst)
+    !
+    ! !DESCRIPTION: tboas
+    ! Route patch-level organic C fertilizer (fertC_patch) from manure application
+    ! into the surface litter pools at column level.
+    ! Manure C is partitioned between metabolic, cellulose, and lignin litter pools
+    ! using fixed fractions (manure_fmet / manure_fcel / manure_flig).
+    ! Only active when use_cfert = .true. and use_crop = .true.
+    !
+    ! phenology_c_to_litr_*_col live in cnveg_carbonflux_type (not soilbiogeochem).
+    ! Inputs are at patch level (gC/m2/s); outputs enter at column level,
+    ! surface decomp layer (j=1) only.
+    !
+    type(bounds_type)            , intent(in)    :: bounds
+    integer                      , intent(in)    :: num_soilc
+    integer                      , intent(in)    :: filter_soilc(:)
+    type(cnveg_carbonflux_type)  , intent(inout) :: cnveg_carbonflux_inst
+    type(cnveg_nitrogenflux_type), intent(inout) :: cnveg_nitrogenflux_inst  ! tboas-fix
+    !
+    ! LOCAL VARIABLES
+    integer  :: fc, c, pi, p
+    real(r8) :: fertC_col   ! column-level sum of fertC_patch (area-weighted, gC/m2/s)
+    real(r8) :: fertN_col   ! tboas-fix: organic manure N accompanying fertC_col (gN/m2/s)
+    !-----------------------------------------------------------------------
+
+    if (.not. use_cfert .or. .not. use_crop) return
+
+    associate( &
+         fertC_patch               => cnveg_carbonflux_inst%fertC_patch                    , & ! Input:  patch-level organic C fert flux (gC/m2/s)
+         fertN_patch               => cnveg_nitrogenflux_inst%fertN_patch                  , & ! Input:  patch-level organic N fert flux (gN/m2/s)  tboas-fix
+         wtcol                     => patch%wtcol                                           , & ! Input:  patch weight on column
+         phenology_c_to_litr_met_c => cnveg_carbonflux_inst%phenology_c_to_litr_met_c_col  , & ! Output: litter metabolic pool (gC/m3/s)
+         phenology_c_to_litr_cel_c => cnveg_carbonflux_inst%phenology_c_to_litr_cel_c_col  , & ! Output: litter cellulose pool (gC/m3/s)
+         phenology_c_to_litr_lig_c => cnveg_carbonflux_inst%phenology_c_to_litr_lig_c_col  , & ! Output: litter lignin pool (gC/m3/s)
+         ! tboas-fix: the manure N that travels with the manure C
+         phenology_n_to_litr_met_n => cnveg_nitrogenflux_inst%phenology_n_to_litr_met_n_col , & ! Output: litter metabolic pool (gN/m3/s)
+         phenology_n_to_litr_cel_n => cnveg_nitrogenflux_inst%phenology_n_to_litr_cel_n_col , & ! Output: litter cellulose pool (gN/m3/s)
+         phenology_n_to_litr_lig_n => cnveg_nitrogenflux_inst%phenology_n_to_litr_lig_n_col   & ! Output: litter lignin pool (gN/m3/s)
+         )
+
+      do fc = 1, num_soilc
+         c = filter_soilc(fc)
+         fertC_col = 0.0_r8
+         fertN_col = 0.0_r8
+
+         ! Aggregate patch-level fertC/fertN to column (area-weighted)
+         do pi = 1, col%npatches(c)
+            p = col%patchi(c) + pi - 1
+            if (patch%active(p)) then
+               fertC_col = fertC_col + fertC_patch(p) * wtcol(p)
+               fertN_col = fertN_col + fertN_patch(p) * wtcol(p)  ! tboas-fix
+            end if
+         end do
+
+         ! Route into surface litter pools (layer j=1), volumetric units gC/m3/s
+         ! tboas: distribute manure C over layers down to manure_injection_depth
+         ! If manure_injection_depth=0 (default), apply to surface layer only (j=1)
+         ! tboas-fix: the organic manure N travels with the manure C, so the litter
+         ! pools receive both at manure_CN_ratio and the N is mineralised by the
+         ! decomposition cascade rather than being injected into the mineral pool a
+         ! second time (which is what the pre-fix code effectively did).
+
+         if (manure_injection_depth <= 0.0_r8) then
+            phenology_c_to_litr_met_c(c,1) = phenology_c_to_litr_met_c(c,1) + &
+                 fertC_col * manure_fmet / dzsoi_decomp(1)
+            phenology_c_to_litr_cel_c(c,1) = phenology_c_to_litr_cel_c(c,1) + &
+                 fertC_col * manure_fcel / dzsoi_decomp(1)
+            phenology_c_to_litr_lig_c(c,1) = phenology_c_to_litr_lig_c(c,1) + &
+                 fertC_col * manure_flig / dzsoi_decomp(1)
+            phenology_n_to_litr_met_n(c,1) = phenology_n_to_litr_met_n(c,1) + &
+                 fertN_col * manure_fmet / dzsoi_decomp(1)
+            phenology_n_to_litr_cel_n(c,1) = phenology_n_to_litr_cel_n(c,1) + &
+                 fertN_col * manure_fcel / dzsoi_decomp(1)
+            phenology_n_to_litr_lig_n(c,1) = phenology_n_to_litr_lig_n(c,1) + &
+                 fertN_col * manure_flig / dzsoi_decomp(1)
+         else
+            ! Distribute proportionally over layers within injection depth
+            ! Weight by dzsoi_decomp so total flux integrates to fertC_col [gC/m2/s]
+            block
+               integer  :: j
+               real(r8) :: depth_top, layer_wt, total_wt
+               total_wt = 0.0_r8
+               depth_top = 0.0_r8
+               do j = 1, nlevdecomp
+                  if (depth_top >= manure_injection_depth) exit
+                  total_wt  = total_wt + dzsoi_decomp(j)
+                  depth_top = depth_top + dzsoi_decomp(j)
+               end do
+               if (total_wt <= 0.0_r8) total_wt = dzsoi_decomp(1)  ! guard
+               depth_top = 0.0_r8
+               do j = 1, nlevdecomp
+                  if (depth_top >= manure_injection_depth) exit
+                  layer_wt = dzsoi_decomp(j) / total_wt
+                  phenology_c_to_litr_met_c(c,j) = phenology_c_to_litr_met_c(c,j) + &
+                       fertC_col * manure_fmet * layer_wt / dzsoi_decomp(j)
+                  phenology_c_to_litr_cel_c(c,j) = phenology_c_to_litr_cel_c(c,j) + &
+                       fertC_col * manure_fcel * layer_wt / dzsoi_decomp(j)
+                  phenology_c_to_litr_lig_c(c,j) = phenology_c_to_litr_lig_c(c,j) + &
+                       fertC_col * manure_flig * layer_wt / dzsoi_decomp(j)
+                  phenology_n_to_litr_met_n(c,j) = phenology_n_to_litr_met_n(c,j) + &
+                       fertN_col * manure_fmet * layer_wt / dzsoi_decomp(j)
+                  phenology_n_to_litr_cel_n(c,j) = phenology_n_to_litr_cel_n(c,j) + &
+                       fertN_col * manure_fcel * layer_wt / dzsoi_decomp(j)
+                  phenology_n_to_litr_lig_n(c,j) = phenology_n_to_litr_lig_n(c,j) + &
+                       fertN_col * manure_flig * layer_wt / dzsoi_decomp(j)
+                  depth_top = depth_top + dzsoi_decomp(j)
+               end do
+            end block
+         end if
+
+      end do
+
+    end associate
+
+  end subroutine CNCSoilFert
 
   !-----------------------------------------------------------------------
   subroutine CNSoyfix (bounds, num_soilc, filter_soilc, num_soilp, filter_soilp, &
