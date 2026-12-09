@@ -64,6 +64,7 @@ module dynCovercropFileMod
   integer               :: rot_size = 0               ! tboas: cft slots in the rotation file (64 or 66)
   logical               :: legacy_slots = .true.      ! tboas: 64-slot file, cover crops in 63/64
   integer               :: last_year_index = -1       ! tboas: read cache
+  integer               :: last_next_index = -1       ! tboas: read cache, next-year index
   real(r8), pointer :: active_ivt_patch(:) => null() ! (begp:endp) active itype for history  ! tboas
 
   character(len=*), parameter, private :: sourcefile = __FILE__
@@ -155,8 +156,15 @@ contains
     ! tboas: the file only changes when the year index changes. Without this
     ! guard the slices below are re-read on every timestep -- 17520 reads per
     ! simulated year at dtime=1800s, which dominates runtime on a regional grid.
+    ! tboas-fix: the next-year index is part of the cache key. Before the first
+    ! year of the file, lower = upper = 1; in the first file year lower is still 1
+    ! but upper becomes 2. Keying on lower alone kept the stale pct_cft_next of
+    ! the year before, so the post-harvest switch to next year's crop never
+    ! fired in the first file year (an autumn-sown successor lost a full season).
     cur_year_index = dyncovercrop_file%time_info%get_time_index_lower()
-    if (cur_year_index /= last_year_index) then
+    ntimes   = dyncovercrop_file%time_info%get_time_index_upper()
+    idx_next = min(cur_year_index + 1, ntimes)
+    if (cur_year_index /= last_year_index .or. idx_next /= last_next_index) then
        num_points    = bounds%endg - bounds%begg + 1
        pct_cft_shape = [num_points, rot_size]
 
@@ -173,8 +181,6 @@ contains
        ! Read next year PCT_CFT directly via ncd_io_2d at time_index_lower + 1
        ! This is needed for post-harvest planting of winter crops/cover crops
        ! which are sown in fall of current year but belong to next year's rotation
-       ntimes   = dyncovercrop_file%time_info%get_time_index_upper()
-       idx_next = min(dyncovercrop_file%time_info%get_time_index_lower() + 1, ntimes)
        nullify(raw_next)
        allocate(raw_next(num_points, rot_size))
        call ncd_io(varname="PCT_CFT", data=raw_next, dim1name=grlnd, &
@@ -203,6 +209,7 @@ contains
        end if
        deallocate(raw_next)
        last_year_index = cur_year_index
+       last_next_index = idx_next
     end if
 
     ! Update IVT history field with current patch itype --- tboas
