@@ -44,11 +44,6 @@ module CNBalanceCheckMod
   end type cn_balance_type
   !
 
-  ! tboas-fix: C and N mass-conservation abort thresholds (gC or gN /m2/timestep),
-  ! the CLM5 defaults. Formerly the namelist entries cn_balance_tol_c/_n, now fixed.
-  real(r8), parameter, private :: cn_balance_tol_c = 1.e-7_r8
-  real(r8), parameter, private :: cn_balance_tol_n = 1.e-7_r8
-
   character(len=*), parameter, private :: sourcefile = &
        __FILE__
   !-----------------------------------------------------------------------
