@@ -51,9 +51,6 @@ module CNNDynamicsMod
      real(r8) :: freelivfix_slope_wET   ! slope of line of free living fixation with annual ET
   end type params_type
   type(params_type) :: params_inst
-  ! tboas: litter partitioning fractions for manure C (metabolic / cellulose / lignin)
-  ! Based on typical farmyard manure composition (10% lignin, ~60% metabolic, ~30% cellulose)
-  ! tboas: manure_fmet/fcel/flig and manure_injection_depth imported from clm_varctl via use statement below
   !-----------------------------------------------------------------------
 
 contains
@@ -73,17 +70,22 @@ contains
     use shr_log_mod    , only : errMsg => shr_log_errMsg
     use abortutils     , only : endrun
     !
-    character(len=*), intent(in) :: NLFilename
+    ! !ARGUMENTS:
+    character(len=*), intent(in) :: NLFilename ! Namelist filename
     !
-    integer  :: ierr, unitn
+    ! !LOCAL VARIABLES:
+    integer :: ierr                 ! error code
+    integer :: unitn                ! unit for namelist file
 
     character(len=*), parameter :: subname = 'CNNDynamicsReadNML'
     character(len=*), parameter :: nmlname = 'mineral_nitrogen_dynamics'
     !-----------------------------------------------------------------------
-    real(r8) :: freelivfix_intercept
-    real(r8) :: freelivfix_slope_wET
+    real(r8) :: freelivfix_intercept   ! intercept of line of free living fixation with annual ET
+    real(r8) :: freelivfix_slope_wET   ! slope of line of free living fixation with annual ET
     namelist /mineral_nitrogen_dynamics/ freelivfix_slope_wET, freelivfix_intercept
 
+    ! Initialize options to default values, in case they are not specified in
+    ! the namelist
 
 
     freelivfix_intercept = 0.0117_r8
@@ -122,18 +124,30 @@ contains
   subroutine CNNDeposition( bounds, &
        atm2lnd_inst, soilbiogeochem_nitrogenflux_inst )
     !
+    ! !DESCRIPTION:
+    ! On the radiation time step, update the nitrogen deposition rate
+    ! from atmospheric forcing. For now it is assumed that all the atmospheric
+    ! N deposition goes to the soil mineral N pool.
+    ! This could be updated later to divide the inputs between mineral N absorbed
+    ! directly into the canopy and mineral N entering the soil pool.
+    !
+    ! !USES:
+    use CNSharedParamsMod    , only: use_fun
+    ! !ARGUMENTS:
     type(bounds_type)        , intent(in)    :: bounds  
     type(atm2lnd_type)       , intent(in)    :: atm2lnd_inst
     type(soilbiogeochem_nitrogenflux_type) , intent(inout) :: soilbiogeochem_nitrogenflux_inst
     !
-    integer :: g,c
+    ! !LOCAL VARIABLES:
+    integer :: g,c                    ! indices
     !-----------------------------------------------------------------------
     
     associate(                                                                & 
-         forc_ndep    => atm2lnd_inst%forc_ndep_grc                            , &
-         ndep_to_sminn => soilbiogeochem_nitrogenflux_inst%ndep_to_sminn_col   &
+         forc_ndep     =>  atm2lnd_inst%forc_ndep_grc ,                       & ! Input:  [real(r8) (:)]  nitrogen deposition rate (gN/m2/s)
+         ndep_to_sminn =>  soilbiogeochem_nitrogenflux_inst%ndep_to_sminn_col & ! Output: [real(r8) (:)]  atmospheric N deposition to soil mineral N (gN/m2/s)
          )
       
+      ! Loop through columns
       do c = bounds%begc, bounds%endc
          g = col%gridcell(c)
          ndep_to_sminn(c) = forc_ndep(g)
@@ -153,20 +167,22 @@ contains
     use shr_sys_mod      , only : shr_sys_flush
     use clm_varcon       , only : secspday, spval
  
-    integer                                 , intent(in)    :: num_soilc
-    integer                                 , intent(in)    :: filter_soilc(:)
+    integer                                , intent(in)    :: num_soilc       ! number of soil columns in filter                                                                                                                     
+    integer                                , intent(in)    :: filter_soilc(:) ! filter for soil columns                                                                                                                                  
    
     type(soilbiogeochem_nitrogenflux_type) , intent(inout) :: soilbiogeochem_nitrogenflux_inst 
     type(waterflux_type)                   , intent(inout) :: waterflux_inst 
     !
-    integer  :: c,fc
-    real(r8) :: dayspyr, secs_per_year
+    ! !LOCAL VARIABLES:                                                                                                                                                                                                           
+    integer  :: c,fc            !indices     
+    real(r8) :: dayspyr         !days per year 
+    real(r8) :: secs_per_year   !seconds per year   
 
        associate(                                                                        &
-         AnnET           => waterflux_inst%AnnET                                       , &
-         freelivfix_slope => params_inst%freelivfix_slope_wET                          , &
-         freelivfix_inter => params_inst%freelivfix_intercept                          , &
-         ffix_to_sminn   => soilbiogeochem_nitrogenflux_inst%ffix_to_sminn_col        &
+                  AnnET            => waterflux_inst%AnnET,                              & ! Input:  [real(:)  ] : Annual average ET flux mmH20/s
+                  freelivfix_slope => params_inst%freelivfix_slope_wET,                  & ! Input:  [real     ] : slope of fixation with ET
+                  freelivfix_inter => params_inst%freelivfix_intercept,                  & ! Input:  [real     ] : intercept of fixation with ET
+                  ffix_to_sminn    => soilbiogeochem_nitrogenflux_inst%ffix_to_sminn_col & ! Output: [real(:)  ] : free living N fixation to soil mineral N (gN/m2/s)
                 ) 
        
        dayspyr = get_days_per_year()
@@ -174,7 +190,7 @@ contains
 
        do fc = 1,num_soilc
            c = filter_soilc(fc)
-         ffix_to_sminn(c) = (freelivfix_slope*(max(0._r8,AnnET(c))*secs_per_year) + freelivfix_inter)/secs_per_year
+          ffix_to_sminn(c) = (freelivfix_slope*(max(0._r8,AnnET(c))*secs_per_year) + freelivfix_inter )/secs_per_year !(units g N m-2 s-1)  
 
        end do
 
@@ -184,32 +200,47 @@ contains
   !-----------------------------------------------------------------------
   subroutine CNNFixation(num_soilc, filter_soilc, &
        cnveg_carbonflux_inst, soilbiogeochem_nitrogenflux_inst)
+    !
+    ! !DESCRIPTION:
+    ! On the radiation time step, update the nitrogen fixation rate
+    ! as a function of annual total NPP. This rate gets updated once per year.
+    ! All N fixation goes to the soil mineral N pool.
+    !
+    ! !USES:
     use clm_time_manager , only : get_days_per_year, get_step_size
     use shr_sys_mod      , only : shr_sys_flush
     use clm_varcon       , only : secspday, spval
     use CNSharedParamsMod    , only: use_fun
-    integer                                , intent(in)    :: num_soilc
-    integer                                , intent(in)    :: filter_soilc(:)
+    !
+    ! !ARGUMENTS:
+    integer                                , intent(in)    :: num_soilc       ! number of soil columns in filter
+    integer                                , intent(in)    :: filter_soilc(:) ! filter for soil columns
     type(cnveg_carbonflux_type)            , intent(inout) :: cnveg_carbonflux_inst
     type(soilbiogeochem_nitrogenflux_type) , intent(inout) :: soilbiogeochem_nitrogenflux_inst 
     !
-    integer  :: c,fc
-    real(r8) :: t, dayspyr
+    ! !LOCAL VARIABLES:
+    integer  :: c,fc                  ! indices
+    real(r8) :: t                     ! temporary
+    real(r8) :: dayspyr               ! days per year
     !-----------------------------------------------------------------------
 
     associate(                                                                & 
-         cannsum_npp  => cnveg_carbonflux_inst%annsum_npp_col          , &
-         col_lag_npp  => cnveg_carbonflux_inst%lag_npp_col             , &
-         nfix_to_sminn => soilbiogeochem_nitrogenflux_inst%nfix_to_sminn_col &
+         cannsum_npp    => cnveg_carbonflux_inst%annsum_npp_col ,             & ! Input:  [real(r8) (:)]  nitrogen deposition rate (gN/m2/s)                
+         col_lag_npp    => cnveg_carbonflux_inst%lag_npp_col    ,             & ! Input: [real(r8) (:)]  (gC/m2/s) lagged net primary production           
+
+         nfix_to_sminn  => soilbiogeochem_nitrogenflux_inst%nfix_to_sminn_col & ! Output: [real(r8) (:)]  symbiotic/asymbiotic N fixation to soil mineral N (gN/m2/s)
          )
 
       dayspyr = get_days_per_year()
 
       if ( nfix_timeconst > 0._r8 .and. nfix_timeconst < 500._r8 ) then
+         ! use exponential relaxation with time constant nfix_timeconst for NPP - NFIX relation
+         ! Loop through columns
          do fc = 1,num_soilc
             c = filter_soilc(fc)         
 
             if (col_lag_npp(c) /= spval) then
+               ! need to put npp in units of gC/m^2/year here first
                t = (1.8_r8 * (1._r8 - exp(-0.003_r8 * col_lag_npp(c)*(secspday * dayspyr))))/(secspday * dayspyr)  
                nfix_to_sminn(c) = max(0._r8,t)
             else
@@ -217,6 +248,7 @@ contains
             endif
          end do
       else
+         ! use annual-mean values for NPP-NFIX relation
          do fc = 1,num_soilc
             c = filter_soilc(fc)
 
@@ -236,24 +268,34 @@ contains
   subroutine CNNFert(bounds, num_soilc, filter_soilc, &
        cnveg_nitrogenflux_inst, soilbiogeochem_nitrogenflux_inst)
     !
+    ! !DESCRIPTION:
+    ! On the radiation time step, update the nitrogen fertilizer for crops
+    ! All fertilizer goes into the soil mineral N pool.
+    !
+    ! !USES:
+    !
+    ! !ARGUMENTS:
     type(bounds_type)                      , intent(in)    :: bounds  
-    integer                                , intent(in)    :: num_soilc
-    integer                                , intent(in)    :: filter_soilc(:)
+    integer                                , intent(in)    :: num_soilc       ! number of soil columns in filter
+    integer                                , intent(in)    :: filter_soilc(:) ! filter for soil columns
     type(cnveg_nitrogenflux_type)          , intent(in)    :: cnveg_nitrogenflux_inst
     type(soilbiogeochem_nitrogenflux_type) , intent(inout) :: soilbiogeochem_nitrogenflux_inst 
     !
-    integer :: c,fc
+    ! !LOCAL VARIABLES:
+    integer :: c,fc                 ! indices
     !-----------------------------------------------------------------------
 
     associate(                                                                  &   
-         fert         => cnveg_nitrogenflux_inst%fert_patch                        , &
-         fert_to_sminn => soilbiogeochem_nitrogenflux_inst%fert_to_sminn_col       &
+         fert          =>    cnveg_nitrogenflux_inst%fert_patch ,               & ! Input:  [real(r8) (:)]  nitrogen fertilizer rate (gN/m2/s)                
+         fert_to_sminn =>    soilbiogeochem_nitrogenflux_inst%fert_to_sminn_col & ! Output: [real(r8) (:)]                                                    
          )
       
       call p2c(bounds, num_soilc, filter_soilc, &
            fert(bounds%begp:bounds%endp), &
            fert_to_sminn(bounds%begc:bounds%endc))
+
     end associate
+
   end subroutine CNNFert
 
   !-----------------------------------------------------------------------
@@ -379,13 +421,22 @@ contains
        waterstate_inst, crop_inst, cnveg_state_inst, cnveg_nitrogenflux_inst , &
        soilbiogeochem_state_inst, soilbiogeochem_nitrogenstate_inst, soilbiogeochem_nitrogenflux_inst)
     !
-    use pftconMod, only : ntmp_soybean, nirrig_tmp_soybean, ntrp_soybean, nirrig_trp_soybean
+    ! !DESCRIPTION:
+    ! This routine handles the fixation of nitrogen for soybeans based on
+    ! the EPICPHASE model M. Cabelguenne et al., Agricultural systems 60: 175-196, 1999
+    ! N-fixation is based on soil moisture, plant growth phase, and availibility of
+    ! nitrogen in the soil root zone.
     !
+    ! !USES:
+    use pftconMod, only : ntmp_soybean, nirrig_tmp_soybean
+    use pftconMod, only : ntrp_soybean, nirrig_trp_soybean
+    !
+    ! !ARGUMENTS:
     type(bounds_type)                       , intent(in)    :: bounds  
-    integer                                , intent(in)    :: num_soilc
-    integer                                , intent(in)    :: filter_soilc(:)
-    integer                                , intent(in)    :: num_soilp
-    integer                                , intent(in)    :: filter_soilp(:)
+    integer                                 , intent(in)    :: num_soilc       ! number of soil columns in filter
+    integer                                 , intent(in)    :: filter_soilc(:) ! filter for soil columns
+    integer                                 , intent(in)    :: num_soilp       ! number of soil patches in filter
+    integer                                 , intent(in)    :: filter_soilp(:) ! filter for soil patches
     type(waterstate_type)                   , intent(in)    :: waterstate_inst
     type(crop_type)                         , intent(in)    :: crop_inst
     type(cnveg_state_type)                  , intent(in)    :: cnveg_state_inst
@@ -394,9 +445,10 @@ contains
     type(soilbiogeochem_nitrogenstate_type) , intent(in)    :: soilbiogeochem_nitrogenstate_inst
     type(soilbiogeochem_nitrogenflux_type)  , intent(inout) :: soilbiogeochem_nitrogenflux_inst 
     !
+    ! !LOCAL VARIABLES:
     integer :: fp,p,c
-    real(r8) :: fxw,fxn,fxg,fxr
-    real(r8) :: soy_ndemand
+    real(r8):: fxw,fxn,fxg,fxr             ! soil water factor, nitrogen factor, growth stage factor
+    real(r8):: soy_ndemand                 ! difference between nitrogen supply and demand
     real(r8):: GDDfrac
     real(r8):: sminnthreshold1, sminnthreshold2
     real(r8):: GDDfracthreshold1, GDDfracthreshold2
@@ -404,15 +456,20 @@ contains
     !-----------------------------------------------------------------------
 
     associate(                                                                      & 
-         wf            => waterstate_inst%wf_col                                         , &
-         hui           => crop_inst%gddplant_patch                                        , &
-         croplive      => crop_inst%croplive_patch                                        , &
-         gddmaturity   => cnveg_state_inst%gddmaturity_patch                              , &
-         plant_ndemand => cnveg_nitrogenflux_inst%plant_ndemand_patch                     , &
-         soyfixn       => cnveg_nitrogenflux_inst%soyfixn_patch                           , &
-         fpg           => soilbiogeochem_state_inst%fpg_col                               , &
-         sminn         => soilbiogeochem_nitrogenstate_inst%sminn_col                     , &
-         soyfixn_to_sminn => soilbiogeochem_nitrogenflux_inst%soyfixn_to_sminn_col        &
+         wf               =>  waterstate_inst%wf_col                      ,         & ! Input:  [real(r8) (:) ]  soil water as frac. of whc for top 0.5 m          
+
+         hui              =>  crop_inst%gddplant_patch                    ,         & ! Input:  [real(r8) (:) ]  gdd since planting (gddplant)                    
+         croplive         =>  crop_inst%croplive_patch                    ,         & ! Input:  [logical  (:) ]  true if planted and not harvested                  
+
+         gddmaturity      =>  cnveg_state_inst%gddmaturity_patch          ,         & ! Input:  [real(r8) (:) ]  gdd needed to harvest                             
+
+         plant_ndemand    =>  cnveg_nitrogenflux_inst%plant_ndemand_patch ,         & ! Input:  [real(r8) (:) ]  N flux required to support initial GPP (gN/m2/s)  
+         soyfixn          =>  cnveg_nitrogenflux_inst%soyfixn_patch       ,         & ! Output: [real(r8) (:) ]  nitrogen fixed to each soybean crop               
+
+         fpg              =>  soilbiogeochem_state_inst%fpg_col           ,         & ! Input:  [real(r8) (:) ]  fraction of potential gpp (no units)              
+
+         sminn            =>  soilbiogeochem_nitrogenstate_inst%sminn_col ,         & ! Input:  [real(r8) (:) ]  (kgN/m2) soil mineral N                           
+         soyfixn_to_sminn =>  soilbiogeochem_nitrogenflux_inst%soyfixn_to_sminn_col & ! Output: [real(r8) (:) ]                                                    
          )
 
       sminnthreshold1 = 30._r8
@@ -426,6 +483,7 @@ contains
          p = filter_soilp(fp)
          c = patch%column(p)
 
+         ! if soybean currently growing then calculate fixation
 
          if (croplive(p) .and. &
               (patch%itype(p) == ntmp_soybean .or. &
@@ -433,15 +491,20 @@ contains
                patch%itype(p) == ntrp_soybean .or. &
                patch%itype(p) == nirrig_trp_soybean) ) then
 
+            ! difference between supply and demand
 
             if (fpg(c) < 1._r8) then
                soy_ndemand = 0._r8
                soy_ndemand = plant_ndemand(p) - plant_ndemand(p)*fpg(c)
 
+               ! fixation depends on nitrogen, soil water, and growth stage
+
+               ! soil water factor
 
                fxw = 0._r8
                fxw = wf(c)/0.85_r8
 
+               ! soil nitrogen factor (Beth says: CHECK UNITS)
 
                if (sminn(c) > sminnthreshold1) then
                   fxn = 0._r8
@@ -451,6 +514,12 @@ contains
                   fxn = 1._r8
                end if
 
+               ! growth stage factor
+               ! slevis: to replace GDDfrac, assume...
+               ! Beth's crit_offset_gdd_def is similar to my gddmaturity
+               ! Beth's ac_gdd (base 5C) similar to my hui=gddplant (base 10
+               ! for soy) 
+               ! Ranges below are not firm. Are they lit. based or tuning based?
 
                GDDfrac = hui(p) / gddmaturity(p)
 
@@ -462,23 +531,24 @@ contains
                   fxg = 1._r8
                else if (GDDfrac > GDDfracthreshold3 .and. GDDfrac <= GDDfracthreshold4) then
                   fxg = 3.75_r8 - 5._r8 * GDDfrac
-               else
+               else  ! GDDfrac > GDDfracthreshold4
                   fxg = 0._r8
                end if
 
+               ! calculate the nitrogen fixed by the soybean
 
                fxr = min(1._r8, fxw, fxn) * fxg 
                fxr = max(0._r8, fxr)
                soyfixn(p) =  fxr * soy_ndemand
                soyfixn(p) = min(soyfixn(p), soy_ndemand)
 
-            else
+            else ! if nitrogen demand met, no fixation
 
                soyfixn(p) = 0._r8
 
             end if
 
-         else
+         else ! if not live soybean, no fixation
 
             soyfixn(p) = 0._r8
 

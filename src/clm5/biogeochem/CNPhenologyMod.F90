@@ -36,6 +36,7 @@ module CNPhenologyMod
   use ColumnType                      , only : col                
   use GridcellType                    , only : grc                
   use PatchType                       , only : patch   
+  use atm2lndType                     , only : atm2lnd_type             
   use atm2lndType                     , only : atm2lnd_type
   !
   implicit none
@@ -99,6 +100,7 @@ module CNPhenologyMod
   ! tboas: manure carbon parameters
   character(len=*), parameter, private :: sourcefile = &
        __FILE__
+  !-----------------------------------------------------------------------
 
 contains
 
@@ -3102,13 +3104,9 @@ contains
             cumvd(p) = cumvd(p) - 0.5_r8 * (t_ref2m_max(p) - tfrz - 30._r8)
          end if
          cumvd(p) = max(0._r8, cumvd(p))       ! must be > 0
-         ! tboas: debug write disabled for regional runs
-         !write(iulog,*)'vernalization_old cumvd(p)=', cumvd(p)
 
          vf(p) = 1._r8 - p1v * (50._r8 - cumvd(p))
          vf(p) = max(0._r8, min(vf(p), 1._r8)) ! must be between 0 - 1
-         ! tboas: debug write disabled for regional runs
-         !write(iulog,*)'vernalization_old vf(p)=', vf(p)
       end if
 
       ! calculate cold hardening of plant
