@@ -90,11 +90,6 @@ Additional parameter requirements for cover crops:
   which a cover crop may be sown. The model tries sowing on 15 August,
   1 September, 1 October and 20 October and only succeeds if the date is
   inside that window.
-- `manunitro` should be set to `0` for cover-crop PFTs if they should not
-  receive manure when `use_cfert = .true.`.
-- Standard PFT physiology and crop flags (`crop = 1`, `irrigated`,
-  phenology, allocation and litter fractions) are required as for any
-  crop PFT.
 
 ### Rotation file (`transient_landuse_file`)
 
@@ -128,104 +123,28 @@ the first/last crop is repeated. The first simulated year starts from the
 crop distribution on the surface/restart file; treat the first year as a
 run-in year when checking rotation results.
 
-**`cft` slot layout** (accepted sizes 66 or 64):
-
-- **66 slots** (recommended with the 81-PFT file): slot `k` corresponds to
-  PFT index `14 + k`. Slots 1–64 are PFTs 15–78 (`temperate_corn` through
-  `tropical_soybean`), slot 63/64 are tropical soybean, and slots 65/66
-  are `covercrop_1` / `covercrop_2` (PFTs 79/80).
-- **64 slots** (older files): slots 1–62 are PFTs 15–76; slots 63/64 are
-  read as `covercrop_1` / `covercrop_2` instead of tropical soybean, so
-  tropical soybean cannot be used as a rotation crop with a 64-slot file.
-
-Other `cft` dimension sizes stop the model at startup with an error.
-
 ## Rotation calendar
 
 On the dates below, the model acts only on the first timestep of the day:
 
-| Date | Action |
-|---|---|
-| 31 March | **Terminate a standing cover crop.** If the standing crop is not this year's main crop (from `PCT_CFT`), the crop is forced through harvest by zeroing `gddmaturity` / `huigrain`; residue uses the cover crop's litter fractions. A cover crop that never emerged returns its seed carbon and nitrogen to the seed deficit. |
-| 1 April | **Switch to this year's main crop.** The patch changes to the dominant crop in `PCT_CFT` for the current year. `CropPhenology` then plants it inside its own planting window. |
+| Date                                          | Action                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 31 March                                      | **Terminate a standing cover crop.** If the standing crop is not this year's main crop (from `PCT_CFT`), the crop is forced through harvest by zeroing `gddmaturity` / `huigrain`; residue uses the cover crop's litter fractions. A cover crop that never emerged returns its seed carbon and nitrogen to the seed deficit.                                                                                                                  |
+| 1 April                                       | **Switch to this year's main crop.** The patch changes to the dominant crop in `PCT_CFT` for the current year. `CropPhenology` then plants it inside its own planting window.                                                                                                                                                                                                                                                                 |
 | 15 August, 1 September, 1 October, 20 October | **Post-harvest switch and cover-crop sowing.** On a bare patch after a main crop (not a cover crop), first switch to next year's crop if it differs from the current PFT. If the patch is still bare, try to sow the cover crop from `PCT_CFT_WINTER` of the current year, provided it is `covercrop_1`/`covercrop_2` and its planting window includes the date. On October dates, sowing is skipped if next year's main crop is autumn-sown. |
-| 15 October | **Clear a cover crop before an autumn-sown main crop.** If next year's main crop is autumn-sown (its `min_NH_planting_date > 0700`, i.e. July onwards), a standing cover crop is terminated by zeroing `gddmaturity` / `huigrain`. Before a spring-sown main crop the cover crop stands until 31 March. |
-| 1 November, 15 November | **Switch to next year's autumn-sown main crop.** On a bare patch, switch to next year's crop if it is autumn-sown (`min_NH_planting_date > 0700`) and differs from the current PFT. |
+| 15 October                                    | **Clear a cover crop before an autumn-sown main crop.** If next year's main crop is autumn-sown (its `min_NH_planting_date > 0700`, i.e. July onwards), a standing cover crop is terminated by zeroing `gddmaturity` / `huigrain`. Before a spring-sown main crop the cover crop stands until 31 March.                                                                                                                                       |
+| 1 November, 15 November                       | **Switch to next year's autumn-sown main crop.** On a bare patch, switch to next year's crop if it is autumn-sown (`min_NH_planting_date > 0700`) and differs from the current PFT.                                                                                                                                                                                                                                                           |
 
-A crop is treated as autumn-sown when its `min_NH_planting_date` in the
-parameter file is greater than `700` (July onwards, MMDD format).
 
-## Output fields
+## New history file output fields
 
-| Field | Available with | Content |
-|---|---|---|
-| `IVT` | `use_covercropping = .true.` | Current patch PFT index (`patch%itype`); use it to follow the rotation and cover-crop periods. |
-| `CPHASE` | standard crop output | Crop phase: `0` not planted, `1` planted, `2` leaf emergence, `3` grain fill, `4` harvested. |
-| `TLAI`, `GRAINC`, `TOTVEGC` | standard crop output | Leaf area index, grain carbon and total vegetation carbon. |
-| `Corg_FERT`, `Norg_FERT` | `use_cfert = .true.` | Manure carbon and organic nitrogen input if organic fertilization is enabled. |
+| Field                       | Available with               | Content                                                                                        |
+|-----------------------------|------------------------------|------------------------------------------------------------------------------------------------|
+| `IVT`                       | `use_covercropping = .true.` | Current patch PFT index (`patch%itype`); use it to follow the rotation and cover-crop periods. |
 
-`PCT_CFT` in history output does not count patches currently carrying a
-cover-crop PFT (79/80), because these extra PFTs have no CFT surface slot.
-Use `IVT` to follow the active vegetation type. Requesting `IVT` in
-`hist_fincl` when `use_covercropping = .false.` stops the model at startup
-because the field is not registered in that configuration.
-
-## Small tutorial: setting up a rotation
-
-1. **Prepare the 81-PFT parameter file.** Add `covercrop_1` and
-   `covercrop_2` to PFT slots 79 and 80 of a 79-PFT file, add the
-   `covercrop` variable on the `pft` dimension, and set
-   `min_NH_planting_date` / `max_NH_planting_date` for the cover-crop PFTs
-   (e.g. `801` / `1130`). Set `manunitro = 0` for cover crops if they
-   should not receive manure.
-
-2. **Create the rotation file.** One time slice per simulated year, main
-   crop in `PCT_CFT`, optional cover crop in `PCT_CFT_WINTER`. For a 1×1
-   point case with the example above:
-
-   ```python
-   import numpy as np
-   from netCDF4 import Dataset
-
-   years = [2011, 2012, 2013, 2014]
-   pftnames = [...]  # read from paramfile pftname
-   cft_lb = 15
-   n_cft = len(pftnames) - cft_lb     # 66 for the 81-PFT file
-
-   main = np.zeros((len(years), n_cft, 1))
-   winter = np.zeros_like(main)
-   main[0, pftnames.index('sugarbeet') - cft_lb] = 100.0
-   main[1, pftnames.index('winter_wheat') - cft_lb] = 100.0
-   main[2, pftnames.index('winter_wheat') - cft_lb] = 100.0
-   winter[2, pftnames.index('covercrop_1') - cft_lb] = 100.0
-   main[3, pftnames.index('sugarbeet') - cft_lb] = 100.0
-
-   with Dataset('rotation.nc', 'w', format='NETCDF4_CLASSIC') as ds:
-       ds.createDimension('time', len(years))
-       ds.createDimension('cft', n_cft)
-       ds.createDimension('lndgrid', 1)
-       ds.createVariable('YEAR', 'i4', ('time',))[:] = years
-       ds.createVariable('PCT_CFT', 'f8', ('time', 'cft', 'lndgrid'))[:] = main
-       ds.createVariable('PCT_CFT_WINTER', 'f8', ('time', 'cft', 'lndgrid'))[:] = winter
-   ```
-
-3. **Configure `lnd_in`:**
-
-   ```fortran
-   &clm_inparm
-    paramfile              = '<params81>.nc'
-    transient_landuse_file = 'rotation.nc'
-    use_crop               = .true.
-    use_cn                 = .true.
-    use_covercropping      = .true.
-    ! use_grainproduct     = .true.   ! for cash-crop grain removal
-    hist_fincl1            = 'IVT','CPHASE','TLAI','GRAINC','TOTVEGC'
-   /
-   ```
-
-4. Run the case and inspect `IVT` to verify the crop sequence and the
-   cover-crop period. Add `'Corg_FERT','Norg_FERT'` only when
-   `use_cfert = .true.`.
+`PCT_CFT` in history output does not count patches currently carrying
+a cover-crop PFT (79/80), because these extra PFTs have no CFT surface
+slot.  Use `IVT` to follow the active vegetation type.
 
 ## References
 
