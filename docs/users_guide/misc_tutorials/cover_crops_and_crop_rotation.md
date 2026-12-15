@@ -22,8 +22,8 @@ With `use_covercropping = .true.` eCLM:
 4. terminates cover crops and transfers their residue to litter using the
    cover-crop PFT litter fractions.
 
-With the default `use_covercropping = .false.` none of the rotation files
-are read, the code paths are skipped, the stock 79-PFT parameter file is
+With the default `use_covercropping = .false.` the rotation file is not
+read, the code paths are skipped, the stock 79-PFT parameter file is
 accepted, and the model keeps the standard CLM5/eCLM behaviour.
 
 When a patch switches crop, the model resets the crop phenology state
@@ -43,7 +43,6 @@ In the `&clm_inparm` group:
 |--------------------------|-----------|-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `use_covercropping`      | logical   | `.false.` | Enables calendar-driven crop rotation and cover crops.                                                                                                                  |
 | `transient_landuse_file` | character | `' '`     | Rotation file. **Required** when `use_covercropping = .true.`.                                                                                                          |
-| `covercrop_paramfile`    | character | `' '`     | Parameter file containing the `covercrop` variable (and cover-crop PFTs). **Required** when `use_covercropping = .true.`; normally the same 81-PFT file as `paramfile`. |
 
 `use_crop = .true.` and `use_cn = .true.` are required as for
 prognostic crops.
@@ -54,7 +53,6 @@ crop rotation:
    ```fortran
    &clm_inparm
     paramfile              = '<params81>.nc'
-    covercrop_paramfile    = '<params81>.nc'
     transient_landuse_file = 'rotation.nc'
     use_crop               = .true.
     use_cn                 = .true.
@@ -76,18 +74,14 @@ crop rotation:
 | 79          | `covercrop_1`      |
 | 80          | `covercrop_2`      |
 
-The same file should be supplied as both `paramfile` and
-`covercrop_paramfile`.
-
-`paramfile` must contain 81 PFTs.
+All PFT data, including `covercrop_1` and `covercrop_2`, are read from
+`paramfile`, which must contain 81 PFTs. The rotation logic identifies
+the cover-crop PFTs by their PFT names `covercrop_1` and
+`covercrop_2`.
 
 The surface file layout is unchanged: the surface still has the
 standard 64 CFT slots, and the extra cover-crop PFTs have no surface
 area of their own; they are reached only by switching patch PFTs.
-
-The `covercrop_paramfile` must contain a `covercrop` variable on the
-`pft` dimension (read at startup). The rotation logic identifies the
-cover-crop PFTs by the names `covercrop_1` and `covercrop_2`.
 
 Additional parameter requirements for cover crops:
 
@@ -220,7 +214,6 @@ because the field is not registered in that configuration.
    ```fortran
    &clm_inparm
     paramfile              = '<params81>.nc'
-    covercrop_paramfile    = '<params81>.nc'
     transient_landuse_file = 'rotation.nc'
     use_crop               = .true.
     use_cn                 = .true.

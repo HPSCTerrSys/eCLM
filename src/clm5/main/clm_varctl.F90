@@ -128,7 +128,6 @@ module clm_varctl
 logical, public :: use_covercropping    = .false.
 logical, public :: use_fruittree        = .false.  ! tboas: apple/perennial crop phenology
 character(len=256), public :: transient_landuse_file = ' '  ! tboas
-character(len=fname_len), public :: covercrop_paramfile = ' '  ! tboas
 
   ! true => separate crop landunit is not created by default
   logical, public :: create_crop_landunit = .false.     

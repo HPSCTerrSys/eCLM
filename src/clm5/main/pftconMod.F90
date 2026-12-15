@@ -9,7 +9,7 @@ module pftconMod
   use shr_kind_mod, only : r8 => shr_kind_r8
   use abortutils  , only : endrun
   use clm_varpar  , only : mxpft, mxpft_surf, numrad, ivis, inir, cft_lb, cft_ub
-  use clm_varctl  , only : iulog, use_cndv, use_vertsoilc, use_crop, use_covercropping, covercrop_paramfile, use_fruittree
+  use clm_varctl  , only : iulog, use_cndv, use_vertsoilc, use_crop, use_covercropping, use_fruittree
   !
   ! !PUBLIC TYPES:
   implicit none
@@ -281,12 +281,8 @@ module pftconMod
      real(r8), allocatable :: fun_cn_flex_c (:)   ! Parameter b of FUN-flexcn link code (def 80)         
      real(r8), allocatable :: FUN_fracfixers(:)   ! Fraction of C that can be used for fixation.    
 
-     integer , allocatable :: covercrop     (:)   ! Cover crop flag
-
      ! pft parameters for dynamic root code
      real(r8), allocatable :: root_dmx(:)     !maximum root depth
-     ! pft parameters for cover crop routine
-     !integer, allocatable :: covercrop(:)     !cover crop flag
 
    contains
 
@@ -503,8 +499,6 @@ contains
     allocate( this%fun_cn_flex_b (0:mxpft) )
     allocate( this%fun_cn_flex_c (0:mxpft) )
     allocate( this%FUN_fracfixers(0:mxpft) )
-    
-    allocate( this%covercrop     (0:mxpft) )
  
   end subroutine InitAllocate
 
@@ -1115,34 +1109,6 @@ contains
     call ncd_io('max_SH_harvest_date', this%mxSHharvdate(0:npft_last), 'read', ncid, readvar=readv)
     if ( .not. readv ) this%mxSHharvdate(:) = 631   ! default: Jun 30 (SH)
 
-!Cover crop flag read-in --- tboas
-    ! Default: zero array - backward compatible with standard 79-PFT param file.
-    ! If use_covercropping=.true.: open covercrop_paramfile separately and read
-    ! covercrop flag from there. Standard paramfile is never touched.
-    this%covercrop(:) = 0._r8
-    if (use_covercropping) then
-       if (trim(covercrop_paramfile) == '' .or. &
-           trim(covercrop_paramfile) == ' ') then
-          call endrun(msg=' ERROR: use_covercropping=.true. but covercrop_paramfile' // &
-               ' is not set in lnd_in. Add: covercrop_paramfile = /path/to/file.nc' // &
-               errMsg(sourcefile, __LINE__))
-       end if
-       if (masterproc) write(iulog,*) &
-            'pftconMod: reading covercrop PFT params from: ', trim(covercrop_paramfile)
-       block
-         type(file_desc_t) :: ncid_cc
-         character(len=256) :: locfn_cc
-         call getfil(covercrop_paramfile, locfn_cc, 0)
-         call ncd_pio_openfile(ncid_cc, trim(locfn_cc), 0)
-         call ncd_io('covercrop', this%covercrop(0:npft_last), 'read', ncid_cc, readvar=readv)
-         if (.not. readv) call endrun( &
-              msg=' ERROR: variable covercrop not found in covercrop_paramfile' // &
-              errMsg(sourcefile, __LINE__))
-         if (masterproc) write(iulog,*) 'pftconMod: covercrop flag read OK'
-         call ncd_pio_closefile(ncid_cc)
-       end block
-    end if
-
     !
     ! Constants
     !
@@ -1423,7 +1389,7 @@ contains
     ! The indices are now resolved by name through the same n<crop> variables that
     ! InitRead fills, which is the idiom already used elsewhere in this module
     ! (see 'apple' and 'covercrop_1'). This keeps working when the parameter file
-    ! ordering changes -- e.g. the 81-PFT covercrop_paramfile versus the standard
+    ! ordering changes -- e.g. the 81-PFT parameter file versus the standard
     ! file -- instead of silently marking the wrong slots.
     !
     ! The list covers every CFT used in the German rotations: maize, spring
@@ -1662,7 +1628,6 @@ contains
     deallocate( this%fun_cn_flex_b)
     deallocate( this%fun_cn_flex_c)
     deallocate( this%FUN_fracfixers)
-    deallocate( this%covercrop)
     
   end subroutine Clean
 
