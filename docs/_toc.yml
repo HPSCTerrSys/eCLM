@@ -24,6 +24,14 @@ parts:
       title: Atmospheric forcing noise
     - file: users_guide/misc_tutorials/soil_hydraulic_parameters
       title: Soil hydraulic properties from surface file
+    - file: users_guide/misc_tutorials/fruit_trees
+      title: Fruit trees
+    - file: users_guide/misc_tutorials/cover_crops_and_crop_rotation
+      title: Cover crops and crop rotation
+    - file: users_guide/misc_tutorials/winter_wheat
+      title: Winter wheat
+    - file: users_guide/misc_tutorials/organic_carbon_fertilization
+      title: Organic carbon fertilization
 
 - caption: Developer's Guide
   chapters:
