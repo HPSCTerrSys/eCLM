@@ -475,9 +475,10 @@ contains
             do fp = 1,num_soilp
                p = filter_soilp(fp)
                ! tboas: cover crops contribute no crop product
-               if (is_covercrop(patch%itype(p))) cycle
-               iso_cnveg_cf%grainc_to_cropprodc_patch(p) = iso_cnveg_cf%grainc_to_food_patch(p)
-               iso_cnveg_cf%grain_mr_patch(p) = iso_cnveg_cf%grain_xsmr_patch(p) + iso_cnveg_cf%grain_curmr_patch(p)
+               if (.not. is_covercrop(patch%itype(p))) then
+                  iso_cnveg_cf%grainc_to_cropprodc_patch(p) = iso_cnveg_cf%grainc_to_food_patch(p)
+                  iso_cnveg_cf%grain_mr_patch(p) = iso_cnveg_cf%grain_xsmr_patch(p) + iso_cnveg_cf%grain_curmr_patch(p)
+               end if
             end do
          endif
       end if
@@ -1248,7 +1249,8 @@ contains
                              + livestemc_to_litter(p) * lf_flig(ivt(p)) * wtcol(p) * leaf_prof(p,j)
 
                         if (.not. use_grainproduct .or. is_covercrop(ivt(p))) then
-                         ! grain litter carbon fluxes  --- tboas
+                           ! grain litter carbon fluxes  --- tboas
+                           ! Cover-crop grain is always routed to litter and not to the crop product pool.
                            phenology_c_to_litr_met_c(c,j) = phenology_c_to_litr_met_c(c,j) &
                               + grainc_to_food(p) * lf_flab(ivt(p)) * wtcol(p) * leaf_prof(p,j)
                            phenology_c_to_litr_cel_c(c,j) = phenology_c_to_litr_cel_c(c,j) &

@@ -307,7 +307,7 @@ contains
     ! into the surface litter pools at column level.
     ! Manure C is partitioned between metabolic, cellulose, and lignin litter pools
     ! using fixed fractions (manure_fmet / manure_fcel / manure_flig).
-    ! Only active when use_cfert = .true. and use_crop = .true.
+    ! Only active when use_cfert = .true.
     !
     ! phenology_c_to_litr_*_col live in cnveg_carbonflux_type (not soilbiogeochem).
     ! Inputs are at patch level (gC/m2/s); outputs enter at column level,
@@ -324,8 +324,6 @@ contains
     real(r8) :: fertC_col   ! column-level sum of fertC_patch (area-weighted, gC/m2/s)
     real(r8) :: fertN_col   ! tboas-fix: organic manure N accompanying fertC_col (gN/m2/s)
     !-----------------------------------------------------------------------
-
-    if (.not. use_cfert .or. .not. use_crop) return
 
     associate( &
          fertC_patch               => cnveg_carbonflux_inst%fertC_patch                    , & ! Input:  patch-level organic C fert flux (gC/m2/s)

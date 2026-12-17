@@ -148,7 +148,7 @@ contains
          respfact_livestem_storage = 1.0_r8 	
          
          if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-            if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+            if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                cpool_grain_gr(p) = cpool_to_grainc(p) * grperc(ivt(p))
 
                cpool_grain_storage_gr(p) = cpool_to_grainc_storage(p) * grperc(ivt(p)) * grpnow(ivt(p))

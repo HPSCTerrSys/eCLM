@@ -17,7 +17,7 @@ module CNVegCarbonFluxType
   use clm_varctl                         , only : use_grainproduct
   use pftconMod                          , only : is_covercrop  ! tboas
   use clm_varctl                         , only : iulog
-  use clm_varctl                         , only : use_cfert  ! tboas: namelist flag for organic C fertilizer
+  use clm_varctl                         , only : use_cfert, use_fruittree  ! tboas
   use landunit_varcon                    , only : istsoil, istcrop, istdlak 
   use pftconMod                          , only : npcropmin, pftcon
   use LandunitType                       , only : lun                
@@ -279,8 +279,8 @@ module CNVegCarbonFluxType
 
      ! crop fluxes
      real(r8), pointer :: crop_seedc_to_leaf_patch                  (:)     ! (gC/m2/s) seed source to leaf, for crops
-     real(r8), pointer :: crop_seedc_to_froot_patch                 (:)     ! (gC/m2/s) seed source to fine roots, for perennial crops (added by O.Dombrowski)
-     real(r8), pointer :: crop_seedc_to_deadstem_patch              (:)     ! (gC/m2/s) seed source to deadstem, for perennial crops (added by O.Dombrowski)
+     real(r8), pointer :: crop_seedc_to_froot_patch                 (:)     ! (gC/m2/s) seed source to fine roots, for perennial crops
+     real(r8), pointer :: crop_seedc_to_deadstem_patch              (:)     ! (gC/m2/s) seed source to deadstem, for perennial crops
      ! tboas: organic carbon fertilizer flux from manure application
      real(r8), pointer :: fertC_patch                               (:)     ! (gC/m2/s) organic C fertilizer from manure applied each timestep
 
@@ -853,7 +853,7 @@ contains
        end if
 
        ! tboas: history field for organic carbon fertilizer from manure
-       if (use_crop .and. use_cfert) then
+       if (use_cfert) then
           this%fertC_patch(begp:endp) = 0.0_r8
           call hist_addfld1d (fname='Corg_FERT', units='gC/m^2/s', &
                avgflag='A', long_name='Organic carbon fertilizer applied from manure', &
@@ -1287,10 +1287,12 @@ contains
        call hist_addfld1d (fname='LIVECROOT_MR', units='gC/m^2/s', &
             avgflag='A', long_name='live coarse root maintenance respiration', &
             ptr_patch=this%livecroot_mr_patch, default='inactive')
-       this%grain_mr_patch(begp:endp) = spval
-       call hist_addfld1d (fname='GRAIN_MR', units='gC/m^2/s', &
-            avgflag='A', long_name='grain maintenance respiration', &
-            ptr_patch=this%grain_mr_patch, default='inactive')
+       if (use_fruittree) then
+          this%grain_mr_patch(begp:endp) = spval
+          call hist_addfld1d (fname='GRAIN_MR', units='gC/m^2/s', &
+               avgflag='A', long_name='grain maintenance respiration', &
+               ptr_patch=this%grain_mr_patch, default='inactive')
+       end if
 
        this%psnsun_to_cpool_patch(begp:endp) = spval
        call hist_addfld1d (fname='PSNSUN_TO_CPOOL', units='gC/m^2/s', &
@@ -2946,15 +2948,17 @@ contains
             avgflag='A', long_name='crop seed source to leaf', &
             ptr_patch=this%crop_seedc_to_leaf_patch, default='inactive')
 
-       this%crop_seedc_to_froot_patch(begp:endp) = spval                        
-       call hist_addfld1d (fname='CROP_SEEDC_TO_FROOT', units='gC/m^2/s', &
-            avgflag='A', long_name='crop seed source to fine root', &
-            ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
+       if (use_fruittree) then
+          this%crop_seedc_to_froot_patch(begp:endp) = spval
+          call hist_addfld1d (fname='CROP_SEEDC_TO_FROOT', units='gC/m^2/s', &
+               avgflag='A', long_name='crop seed source to fine root', &
+               ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
 
-       this%crop_seedc_to_deadstem_patch(begp:endp) = spval                     
-       call hist_addfld1d (fname='CROP_SEEDC_TO_DEADSTEM', units='gC/m^2/s', &
-            avgflag='A', long_name='crop seed source to deadstem', &
-            ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+          this%crop_seedc_to_deadstem_patch(begp:endp) = spval
+          call hist_addfld1d (fname='CROP_SEEDC_TO_DEADSTEM', units='gC/m^2/s', &
+               avgflag='A', long_name='crop seed source to deadstem', &
+               ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+       end if
         this%sr_col(begc:endc) = spval
         call hist_addfld1d (fname='SR', units='gC/m^2/s', &
              avgflag='A', long_name='total soil respiration (HR + root resp)', &
@@ -3129,15 +3133,17 @@ contains
             avgflag='A', long_name='C13 crop seed source to leaf', &
             ptr_patch=this%crop_seedc_to_leaf_patch, default='inactive')
 
-       this%crop_seedc_to_froot_patch(begp:endp) = spval
-       call hist_addfld1d (fname='C13_CROP_SEEDC_TO_FROOT', units='gC13/m^2/s', &
-            avgflag='A', long_name='C13 crop seed source to fine root', &
-            ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
+       if (use_fruittree) then
+          this%crop_seedc_to_froot_patch(begp:endp) = spval
+          call hist_addfld1d (fname='C13_CROP_SEEDC_TO_FROOT', units='gC13/m^2/s', &
+               avgflag='A', long_name='C13 crop seed source to fine root', &
+               ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
 
-       this%crop_seedc_to_deadstem_patch(begp:endp) = spval
-       call hist_addfld1d (fname='C13_CROP_SEEDC_TO_DEADSTEM', units='gC13/m^2/s', &
-            avgflag='A', long_name='C13 crop seed source to deadstem', &
-            ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+          this%crop_seedc_to_deadstem_patch(begp:endp) = spval
+          call hist_addfld1d (fname='C13_CROP_SEEDC_TO_DEADSTEM', units='gC13/m^2/s', &
+               avgflag='A', long_name='C13 crop seed source to deadstem', &
+               ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+       end if
         this%sr_col(begc:endc) = spval
         call hist_addfld1d (fname='C13_SR', units='gC13/m^2/s', &
              avgflag='A', long_name='C13 total soil respiration (HR + root resp)', &
@@ -3293,15 +3299,17 @@ contains
        call hist_addfld1d (fname='C14_CROP_SEEDC_TO_LEAF', units='gC14/m^2/s', &
             avgflag='A', long_name='C14 crop seed source to leaf', &
             ptr_patch=this%crop_seedc_to_leaf_patch, default='inactive')
-       this%crop_seedc_to_froot_patch(begp:endp) = spval
-       call hist_addfld1d (fname='C14_CROP_SEEDC_TO_FROOT', units='gC14/m^2/s', &
-            avgflag='A', long_name='C14 crop seed source to fine root', &
-            ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
+       if (use_fruittree) then
+          this%crop_seedc_to_froot_patch(begp:endp) = spval
+          call hist_addfld1d (fname='C14_CROP_SEEDC_TO_FROOT', units='gC14/m^2/s', &
+               avgflag='A', long_name='C14 crop seed source to fine root', &
+               ptr_patch=this%crop_seedc_to_froot_patch, default='inactive')
 
-       this%crop_seedc_to_deadstem_patch(begp:endp) = spval
-       call hist_addfld1d (fname='C14_CROP_SEEDC_TO_DEADSTEM', units='gC14/m^2/s', &
-            avgflag='A', long_name='C14 crop seed source to deadstem', &
-            ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+          this%crop_seedc_to_deadstem_patch(begp:endp) = spval
+          call hist_addfld1d (fname='C14_CROP_SEEDC_TO_DEADSTEM', units='gC14/m^2/s', &
+               avgflag='A', long_name='C14 crop seed source to deadstem', &
+               ptr_patch=this%crop_seedc_to_deadstem_patch, default='inactive')
+       end if
 
         this%sr_col(begc:endc) = spval
         call hist_addfld1d (fname='C14_SR', units='gC14/m^2/s', &
@@ -3576,15 +3584,17 @@ contains
             long_name='grain C shift storage to transfer', units='gC/m2/s', &
             interpinic_flag='interp', readvar=readvar, data=this%grainc_storage_to_xfer_patch)
 
-       call restartvar(ncid=ncid, flag=flag,  varname='prunec_to_litter', xtype=ncd_double,  &
-            dim1name='pft', &
-            long_name='pruning C litterfall', units='gC/m2/s', &
-            interpinic_flag='interp', readvar=readvar, data=this%prunec_to_litter_patch)
+       if (use_fruittree) then
+          call restartvar(ncid=ncid, flag=flag,  varname='prunec_to_litter', xtype=ncd_double,  &
+               dim1name='pft', &
+               long_name='pruning C litterfall', units='gC/m2/s', &
+               interpinic_flag='interp', readvar=readvar, data=this%prunec_to_litter_patch)
 
-       call restartvar(ncid=ncid, flag=flag,  varname='prunec_storage_to_litter', xtype=ncd_double,  &
-            dim1name='pft', &
-            long_name='pruning storage C litterfall', units='gC/m2/s', &
-            interpinic_flag='interp', readvar=readvar, data=this%prunec_storage_to_litter_patch)
+          call restartvar(ncid=ncid, flag=flag,  varname='prunec_storage_to_litter', xtype=ncd_double,  &
+               dim1name='pft', &
+               long_name='pruning storage C litterfall', units='gC/m2/s', &
+               interpinic_flag='interp', readvar=readvar, data=this%prunec_storage_to_litter_patch)
+       end if
 
 
        ! tboas: restart for organic C fertilizer flux from manure

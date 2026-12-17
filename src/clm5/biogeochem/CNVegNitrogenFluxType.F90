@@ -215,8 +215,8 @@ module CNVegNitrogenFluxType
 
      ! crop fluxes
      real(r8), pointer :: crop_seedn_to_leaf_patch                  (:)     ! patch (gN/m2/s) seed source to leaf, for crops
-     real(r8), pointer :: crop_seedn_to_froot_patch                 (:)     ! patch (gN/m2/s) seed source to fine root, for perennial crops (added by O.Dombrowski)
-     real(r8), pointer :: crop_seedn_to_deadstem_patch              (:)     ! patch (gN/m2/s) seed source to deadstem, for perennial crops (added by O.Dombrowski)
+     real(r8), pointer :: crop_seedn_to_froot_patch                 (:)     ! patch (gN/m2/s) seed source to fine root, for perennial crops
+     real(r8), pointer :: crop_seedn_to_deadstem_patch              (:)     ! patch (gN/m2/s) seed source to deadstem, for perennial crops
      
      ! Misc
      real(r8), pointer :: plant_ndemand_patch                       (:)     ! N flux required to support initial GPP (gN/m2/s)
@@ -969,8 +969,8 @@ contains
     end if
 
     ! tboas-fix: diagnostic for the organic N applied with manure
-    if (use_crop .and. use_cfert) then
-       this%fertN_patch(begp:endp) = 0.0_r8
+    if (use_cfert) then
+       this%fertN_patch(begp:endp) = spval
        call hist_addfld1d (fname='Norg_FERT', units='gN/m^2/s', &
             avgflag='A', long_name='Organic nitrogen applied with farmyard manure', &
             ptr_patch=this%fertN_patch, default='inactive')

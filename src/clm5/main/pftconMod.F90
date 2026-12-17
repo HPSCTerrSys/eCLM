@@ -187,21 +187,21 @@ module pftconMod
      real(r8), allocatable :: lfemerg       (:)   ! parameter used in CNPhenology
      real(r8), allocatable :: grnfill       (:)   ! parameter used in CNPhenology
      integer , allocatable :: mxmat         (:)   ! parameter used in CNPhenology
-     real(r8), allocatable :: transplant    (:)   ! parameter used in CNPhenology (added by O.Dombrowski)
-     real(r8), allocatable :: lfmat         (:)   ! parameter used in CNPhenology (added by O.Dombrowski)
-     real(r8), allocatable :: grnrp         (:)   ! parameter used in CNPhenology (added by O.Dombrowski)
-     real(r8), allocatable :: crequ         (:)   ! Chill requirements for fruit tree crops (added by O.Dombrowski)
-     real(r8), allocatable :: crit_temp     (:)   ! Critical temperature to initiate leaf offset for fruit tree crops (added by O.Dombrowski)
-     real(r8), allocatable :: ndays_stor    (:)   ! Length of period for storage growth for fruit tree crops (added by O.Dombrowski)
+     real(r8), allocatable :: transplant    (:)   ! parameter used in CNPhenology
+     real(r8), allocatable :: lfmat         (:)   ! parameter used in CNPhenology
+     real(r8), allocatable :: grnrp         (:)   ! parameter used in CNPhenology
+     real(r8), allocatable :: crequ         (:)   ! Chill requirements for fruit tree crops
+     real(r8), allocatable :: crit_temp     (:)   ! Critical temperature to initiate leaf offset for fruit tree crops
+     real(r8), allocatable :: ndays_stor    (:)   ! Length of period for storage growth for fruit tree crops
      real(r8), allocatable :: mbbopt        (:)   ! Ball-Berry equation slope used in Photosynthesis
      real(r8), allocatable :: medlynslope   (:)   ! Medlyn equation slope used in Photosynthesis
      real(r8), allocatable :: medlynintercept(:)  ! Medlyn equation intercept used in Photosynthesis
      integer , allocatable :: mnNHplantdate (:)   ! minimum planting date for NorthHemisphere (YYYYMMDD)
      integer , allocatable :: mxNHplantdate (:)   ! maximum planting date for NorthHemisphere (YYYYMMDD)
-     integer , allocatable :: mxNHharvdate  (:)   ! maximum harvest date for NorthHemishere (YYYYMMDD) (added by O.Dombrowski)
+     integer , allocatable :: mxNHharvdate  (:)   ! maximum harvest date for NorthHemishere (YYYYMMDD)
      integer , allocatable :: mnSHplantdate (:)   ! minimum planting date for SouthHemisphere (YYYYMMDD)
      integer , allocatable :: mxSHplantdate (:)   ! maximum planting date for SouthHemisphere (YYYYMMDD)
-     integer , allocatable :: mxSHharvdate  (:)   ! maximum harvest date for SouthHemishere (YYYYMMDD) (added by O.Dombrowski)
+     integer , allocatable :: mxSHharvdate  (:)   ! maximum harvest date for SouthHemishere (YYYYMMDD)
      real(r8), allocatable :: planttemp     (:)   ! planting temperature used in CNPhenology (K)
      real(r8), allocatable :: minplanttemp  (:)   ! mininum planting temperature used in CNPhenology (K)
      real(r8), allocatable :: froot_leaf    (:)   ! allocation parameter: new fine root C per new leaf C (gC/gC) 
@@ -220,16 +220,16 @@ module pftconMod
      real(r8), allocatable :: evergreen     (:)   ! binary flag for evergreen leaf habit (0 or 1)
      real(r8), allocatable :: stress_decid  (:)   ! binary flag for stress-deciduous leaf habit (0 or 1)
      real(r8), allocatable :: season_decid  (:)   ! binary flag for seasonal-deciduous leaf habit (0 or 1)
-     real(r8), allocatable :: perennial     (:)   ! binary flag for perennial crop phenology (0 or 1) (added by O.Dombrowski)
-     real(r8), allocatable :: mulch_pruning (:)   ! binary flag for mulching or exporting pruning material (0 or 1) (added by O.Dombrowski)
+     real(r8), allocatable :: perennial     (:)   ! binary flag for perennial crop phenology (0 or 1)
+     real(r8), allocatable :: mulch_pruning (:)   ! binary flag for mulching or exporting pruning material (0 or 1)
      real(r8), allocatable :: pconv         (:)   ! proportion of deadstem to conversion flux
      real(r8), allocatable :: pprod10       (:)   ! proportion of deadstem to 10-yr product pool
      real(r8), allocatable :: pprod100      (:)   ! proportion of deadstem to 100-yr product pool
      real(r8), allocatable :: pprodharv10   (:)   ! harvest mortality proportion of deadstem to 10-yr pool
 
-     real(r8), allocatable :: prune_fr      (:)   ! fraction of deadstem that is pruned (added by O.Dombrowski)
-     real(r8), allocatable :: nstem         (:)   ! stem density (#/m2) (added by O.Dombrowski)
-     real(r8), allocatable :: taper         (:)   ! tapering ratio of height:radius_breast_height (added by O.Dombrowski)
+     real(r8), allocatable :: prune_fr      (:)   ! fraction of deadstem that is pruned
+     real(r8), allocatable :: nstem         (:)   ! stem density (#/m2)
+     real(r8), allocatable :: taper         (:)   ! tapering ratio of height:radius_breast_height
      ! pft paraemeters for fire code
      real(r8), allocatable :: cc_leaf       (:)
      real(r8), allocatable :: cc_lstem      (:)

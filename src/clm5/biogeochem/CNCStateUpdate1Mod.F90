@@ -270,7 +270,7 @@ contains
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
               ! lines here for consistency; the transfer terms are zero
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%grainc_patch(p)          = cs_veg%grainc_patch(p)         + cf_veg%grainc_xfer_to_grainc_patch(p)*dt
                  cs_veg%grainc_xfer_patch(p)     = cs_veg%grainc_xfer_patch(p)    - cf_veg%grainc_xfer_to_grainc_patch(p)*dt
               else
@@ -293,13 +293,13 @@ contains
               cs_veg%deadcrootc_patch(p) = cs_veg%deadcrootc_patch(p) + cf_veg%livecrootc_to_deadcrootc_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%grainc_patch(p)     = cs_veg%grainc_patch(p) &
                                             - (cf_veg%grainc_to_food_patch(p) + cf_veg%grainc_to_seed_patch(p))*dt
                  cs_veg%cropseedc_deficit_patch(p) = cs_veg%cropseedc_deficit_patch(p) &
                                                    - cf_veg%crop_seedc_to_leaf_patch(p) * dt &
-                                                   - cf_veg%crop_seedc_to_froot_patch(p) * dt & !(added by O.Dombrowski)
-                                                   - cf_veg%crop_seedc_to_deadstem_patch(p) * dt & !(added by O.Dombrowski)
+                                                   - cf_veg%crop_seedc_to_froot_patch(p) * dt &
+                                                   - cf_veg%crop_seedc_to_deadstem_patch(p) * dt &
                                                    + cf_veg%grainc_to_seed_patch(p) * dt
                  if (mulch_pruning(ivt(p)) == 1._r8) then
                     ! update stem biomass after pruning
@@ -329,7 +329,7 @@ contains
               cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%livecroot_curmr_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%grain_curmr_patch(p)*dt
                  
               else
@@ -398,12 +398,12 @@ contains
               cs_veg%deadcrootc_storage_patch(p) = cs_veg%deadcrootc_storage_patch(p) + cf_veg%cpool_to_deadcrootc_storage_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (carbon_resp_opt == 1 .and. perennial(ivt(p)) == 0._r8) then !(perennial flag added by O.Dombrowski)
+              if (carbon_resp_opt == 1 .and. perennial(ivt(p)) == 0._r8) then
                  cf_veg%cpool_to_livestemc_patch(p) = cf_veg%cpool_to_livestemc_patch(p) - cf_veg%cpool_to_livestemc_resp_patch(p)
                  cf_veg%cpool_to_livestemc_storage_patch(p) = cf_veg%cpool_to_livestemc_storage_patch(p) - &
                  cf_veg%cpool_to_livestemc_storage_resp_patch(p)
               end if
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%cpool_patch(p)              = cs_veg%cpool_patch(p)              - cf_veg%cpool_to_grainc_patch(p)*dt
                  cs_veg%grainc_patch(p)             = cs_veg%grainc_patch(p)             + cf_veg%cpool_to_grainc_patch(p)*dt
                  cs_veg%cpool_patch(p)              = cs_veg%cpool_patch(p)              - cf_veg%cpool_to_grainc_storage_patch(p)*dt
@@ -432,7 +432,7 @@ contains
               cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_deadcroot_gr_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_grain_gr_patch(p)*dt
               else
               cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_livestem_gr_patch(p)*dt
@@ -450,7 +450,7 @@ contains
               cs_veg%gresp_xfer_patch(p) = cs_veg%gresp_xfer_patch(p) - cf_veg%transfer_deadcroot_gr_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%gresp_xfer_patch(p) = cs_veg%gresp_xfer_patch(p) - cf_veg%transfer_grain_gr_patch(p)*dt
               else
               cs_veg%gresp_xfer_patch(p) = cs_veg%gresp_xfer_patch(p) - cf_veg%transfer_livestem_gr_patch(p)*dt
@@ -469,7 +469,7 @@ contains
             cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_deadcroot_storage_gr_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_grain_storage_gr_patch(p)*dt
               else
               cs_veg%cpool_patch(p) = cs_veg%cpool_patch(p) - cf_veg%cpool_livestem_storage_gr_patch(p)*dt
@@ -501,7 +501,7 @@ contains
               cs_veg%gresp_xfer_patch(p)         = cs_veg%gresp_xfer_patch(p)        + cf_veg%gresp_storage_to_xfer_patch(p)*dt
            end if
            if (ivt(p) >= npcropmin) then ! skip 2 generic crops
-              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then ! (added by O.Dombrowski)
+              if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1.0_r8) then
                  cs_veg%grainc_storage_patch(p)     = cs_veg%grainc_storage_patch(p)    - cf_veg%grainc_storage_to_xfer_patch(p)*dt
                  cs_veg%grainc_xfer_patch(p)        = cs_veg%grainc_xfer_patch(p)       + cf_veg%grainc_storage_to_xfer_patch(p)*dt
               else

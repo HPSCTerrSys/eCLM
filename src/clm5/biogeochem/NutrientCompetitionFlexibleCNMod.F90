@@ -324,7 +324,7 @@ contains
          grperc                       => pftcon%grperc                                             , & ! Input:  growth respiration parameter
          grpnow                       => pftcon%grpnow                                             , & ! Input:  growth respiration parameter
          evergreen                    => pftcon%evergreen                                          , & ! Input:  binary flag for evergreen leaf habit (0 or 1)
-         perennial                    => pftcon%perennial                                          , & ! Input:  binary flag for perennial crop phenology (0 or 1) (added by O.Dombrowski)
+         perennial                    => pftcon%perennial                                          , & ! Input:  binary flag for perennial crop phenology (0 or 1)
 
          croplive                     => crop_inst%croplive_patch                                  , & ! Input:  [logical  (:)   ]  flag, true if planted, not harvested
 
@@ -552,7 +552,7 @@ contains
             cpool_to_grainc_storage(p)     = nlc * f5 * (1._r8 -fcur)
          end if
 
-         ! allocation for deciduous fruit trees (added by O.Dombrowski)
+         ! allocation for deciduous fruit trees
          ! for this crop type, storage growth is considered next to photosynthetic growth
          ! after harvest photosynthates are allocated to storage pool for refilling of C reserves
          if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1._r8) then
@@ -611,7 +611,6 @@ contains
                npool_to_grainn_storage(p)     = (nlc * f5 / cng) * (1._r8 -fcur)
             end if
             ! calculating corresponding N fluxes for deciduous fruit trees
-            ! (added by O.Dombrowski)
             if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1._r8) then
                cng = graincn(ivt(p))
                npool_to_livestemn(p)          = (nlc * f3 * f4 / cnlw) * fcur
@@ -885,7 +884,7 @@ contains
             gresp_storage = gresp_storage + cpool_to_livestemc_storage(p)
             gresp_storage = gresp_storage + cpool_to_grainc_storage(p)
          end if
-         !recalculate total gresp_storage of vegetation parts for fruit trees (added by O.Dombrowski)
+         !recalculate total gresp_storage of vegetation parts for fruit trees
          if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1._r8) then
             gresp_storage = cpool_to_leafc_storage(p) + cpool_to_frootc_storage(p) &
                             + cpool_to_livestemc_storage(p) &
@@ -932,7 +931,6 @@ contains
                npool_to_grainn_storage_demand(p)     = (nlc * f5 / cng) * (1._r8 -fcur)
             end if
             ! computing nitrogen demand for fruit trees
-            ! (added by O.Dombrowski)
             if (perennial(ivt(p)) == 1._r8 .and. woody(ivt(p)) == 1._r8) then
 
                cng = graincn(ivt(p))
@@ -1897,7 +1895,7 @@ contains
          ! determine N requirements
          if(use_fun)then ! In FUN, growth respiration is not part of the allometry calculation. 
 	         if (woody(ivt(p)) == 1.0_r8) then
-                    if (perennial(ivt(p)) == 1.0_r8) then !(added by O.Dombrowski)
+                    if (perennial(ivt(p)) == 1.0_r8) then
                        cng = graincn(ivt(p))
                        c_allometry(p) = (1._r8)*(1._r8+f1+f5+f3*(1._r8+f2))
                        n_allometry(p) = 1._r8/cnl + f1/cnfr + f5/cng + (f3*f4*(1._r8+f2))/cnlw + &

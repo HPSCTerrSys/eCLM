@@ -97,8 +97,8 @@ contains
          dwood              =>  pftcon%dwood                            , & ! Input:  density of wood (gC/m^3)                          
          ztopmx             =>  pftcon%ztopmx                           , & ! Input:
          laimx              =>  pftcon%laimx                            , & ! Input:
-         nstem              =>  pftcon%nstem                            , & ! Input:  Tree number density (#ind/m2) (introduced by E.Kluzek (2020, unreleased code) and adopted here by O.Dombrowski)
-         taper              =>  pftcon%taper                            , & ! Input:  ratio of height:radius_breast_height (tree allometry) (introduced by E.Kluzek (2020, unreleased code) and adopted here by O.Dombrowski)         
+         nstem              =>  pftcon%nstem                            , & ! Input:  Tree number density (#ind/m2) (introduced by E.Kluzek, 2020, unreleased code)
+         taper              =>  pftcon%taper                            , & ! Input:  ratio of height:radius_breast_height (tree allometry) (introduced by E.Kluzek, 2020, unreleased code)
          
          allom2             =>  dgv_ecophyscon%allom2                   , & ! Input:  [real(r8) (:) ] ecophys const                                     
          allom3             =>  dgv_ecophyscon%allom3                   , & ! Input:  [real(r8) (:) ] ecophys const                                     

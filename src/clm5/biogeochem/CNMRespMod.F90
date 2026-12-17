@@ -265,7 +265,7 @@ contains
          if (woody(ivt(p)) == 1) then
             livestem_mr(p) = livestemn(p)*br*tc
             livecroot_mr(p) = livecrootn(p)*br_root*tc
-            if (perennial(ivt(p)) == 1._r8) then ! (added by O.Dombrowski)
+            if (perennial(ivt(p)) == 1._r8) then
                grain_mr(p) = grainn(p)*br*tc
             end if
          else if (ivt(p) >= npcropmin) then

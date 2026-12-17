@@ -36,8 +36,8 @@ module CNVegStateType
      real(r8) , pointer :: gddmaturity_patch           (:)     ! patch growing degree days (gdd) needed to harvest (ddays)
      real(r8) , pointer :: huileaf_patch               (:)     ! patch heat unit index needed from planting to leaf emergence
      real(r8) , pointer :: huigrain_patch              (:)     ! patch heat unit index needed to reach vegetative maturity/to start fruit fill for perennial crops
-     real(r8) , pointer :: huilfmat_patch              (:)     ! patch heat unit index needed to reach canopy maturity (added by O.Dombrowski)
-     real(r8) , pointer :: huiripe_patch               (:)     ! patch heat unit index needed to reach fruit cell expansion (ripening) (added by O.Dombrowski)
+     real(r8) , pointer :: huilfmat_patch              (:)     ! patch heat unit index needed to reach canopy maturity
+     real(r8) , pointer :: huiripe_patch               (:)     ! patch heat unit index needed to reach fruit cell expansion (ripening)
      real(r8) , pointer :: aleafi_patch                (:)     ! patch saved leaf allocation coefficient from phase 2
      real(r8) , pointer :: astemi_patch                (:)     ! patch saved stem allocation coefficient from phase 2
      real(r8) , pointer :: arooti2_patch               (:)     ! patch saved root allocation coefficient from phase 2
@@ -105,9 +105,9 @@ module CNVegStateType
      real(r8), pointer :: anti_chill_day_patch         (:)     ! patch anti-chill days requirements for fruit tree crops
      real(r8), pointer :: chill_flag_patch             (:)     ! patch chill requirements flag for fruit tree crops
 
-     real(r8), pointer :: harvest_flag_patch           (:)     ! patch harvest flag (added by O.Dombrowski)
-     real(r8), pointer :: prune_flag_patch             (:)     ! patch pruning flag (added by O.Dombrowski)
-     real(r8), pointer :: storage_flag_patch             (:)     ! patch storage growth flag (added by O.Dombrowski)
+     real(r8), pointer :: harvest_flag_patch           (:)     ! patch harvest flag
+     real(r8), pointer :: prune_flag_patch             (:)     ! patch pruning flag
+     real(r8), pointer :: storage_flag_patch             (:)     ! patch storage growth flag
      real(r8), pointer :: tempsum_potential_gpp_patch  (:)     ! patch temporary annual sum of potential GPP
      real(r8), pointer :: annsum_potential_gpp_patch   (:)     ! patch annual sum of potential GPP
      real(r8), pointer :: tempmax_retransn_patch       (:)     ! patch temporary annual max of retranslocated N pool (gN/m2)

@@ -22,9 +22,8 @@ With `use_covercropping = .true.` eCLM:
 4. terminates cover crops and transfers their residue to litter using the
    cover-crop PFT litter fractions.
 
-With the default `use_covercropping = .false.` the rotation file is not
-read, the code paths are skipped, the stock 79-PFT parameter file is
-accepted, and the model keeps the standard CLM5/eCLM behaviour.
+`use_covercropping = .false.` does not do any crop rotation and is the
+default CLM5/eCLM behaviour.
 
 When a patch switches crop, the model resets the crop phenology state
 (`croplive`, `cropplant`, `idop`, `gddplant`, `harvdate`, `cphase`,

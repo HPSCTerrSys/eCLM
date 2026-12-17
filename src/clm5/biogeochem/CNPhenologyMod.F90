@@ -92,7 +92,7 @@ module CNPhenologyMod
 
   integer, allocatable :: minplantjday(:,:) ! minimum planting julian day
   integer, allocatable :: maxplantjday(:,:) ! maximum planting julian day
-  integer, allocatable :: maxharvjday(:,:)   ! maximum harvest julian day (added by O.Dombrowski)
+  integer, allocatable :: maxharvjday(:,:)   ! maximum harvest julian day
   integer              :: jdayyrstart(inSH) ! julian day of start of year
 
   real(r8), private :: initial_seed_at_planting = 3._r8 ! Initial seed at planting
@@ -317,11 +317,13 @@ contains
                waterstate_inst, temperature_inst, crop_inst, canopystate_inst, cnveg_state_inst, &
                cnveg_carbonstate_inst, cnveg_nitrogenstate_inst, cnveg_carbonflux_inst, cnveg_nitrogenflux_inst, &
                c13_cnveg_carbonstate_inst, c14_cnveg_carbonstate_inst)
-          ! FruitTreePhenology routine has a special filter for deciduous tree crop pfts (added by O.Dombrowski)
-          if (use_fruittree) call FruitTreePhenology(num_pcropp, filter_pcropp, &
-               waterstate_inst, temperature_inst, crop_inst, canopystate_inst, cnveg_state_inst, dgvs_inst, &
-               cnveg_carbonstate_inst, cnveg_nitrogenstate_inst, cnveg_carbonflux_inst, cnveg_nitrogenflux_inst, &
-               c13_cnveg_carbonstate_inst, c14_cnveg_carbonstate_inst)
+          ! FruitTreePhenology routine has a special filter for deciduous tree crop pfts
+          if (use_fruittree) then
+             call FruitTreePhenology(num_pcropp, filter_pcropp, &
+                  waterstate_inst, temperature_inst, crop_inst, canopystate_inst, cnveg_state_inst, dgvs_inst, &
+                  cnveg_carbonstate_inst, cnveg_nitrogenstate_inst, cnveg_carbonflux_inst, cnveg_nitrogenflux_inst, &
+                  c13_cnveg_carbonstate_inst, c14_cnveg_carbonstate_inst)
+          end if
        end if
     else if ( phase == 2 ) then
        ! the same onset and offset routines are called regardless of
@@ -350,9 +352,11 @@ contains
             leaf_prof_patch(bounds%begp:bounds%endp,1:nlevdecomp_full), & 
             froot_prof_patch(bounds%begp:bounds%endp,1:nlevdecomp_full), stem_prof_patch(bounds%begp:bounds%endp,1:nlevdecomp_full))
 
-       call CNRotationToColumn (num_soilc, filter_soilc, &
-            cnveg_state_inst, soilbiogeochem_state_inst, crop_inst, cnveg_carbonflux_inst, &
-            cnveg_nitrogenflux_inst)
+       if (use_fruittree) then
+          call CNRotationToColumn (num_soilc, filter_soilc, &
+               cnveg_state_inst, soilbiogeochem_state_inst, crop_inst, cnveg_carbonflux_inst, &
+               cnveg_nitrogenflux_inst)
+       end if
     else
        call endrun( 'bad phase' )
     end if
@@ -1513,8 +1517,8 @@ contains
          grnfill           =>    pftcon%grnfill                                , & ! Input:
          lfmat             =>    pftcon%lfmat                                  , & ! Input:
          grnrp             =>    pftcon%grnrp                                  , & ! Input:
-         transplant        =>    pftcon%transplant                             , & ! Input: (O.Dombrowski)
-         woody             =>    pftcon%woody                                  , & ! Input: (O.Dombrowski)
+         transplant        =>    pftcon%transplant                             , & ! Input:
+         woody             =>    pftcon%woody                                  , & ! Input:
          season_decid      =>    pftcon%season_decid                           , & ! Input:  binary flag for seasonal-deciduous leaf habit (0 or 1)
          baset             =>    pftcon%baset                                  , & ! Input:  crop base temperature
          ndays_stor        =>    pftcon%ndays_stor                             , & ! Input:  length of period for storage growth of fruit tree crops
@@ -1542,7 +1546,7 @@ contains
          croplive          =>    crop_inst%croplive_patch                      , & ! Output: [logical  (:) ]  Flag, true if planted, not harvested
          cropplant         =>    crop_inst%cropplant_patch                     , & ! Output: [logical  (:) ]  Flag, true if crop may be planted
          vf                =>    crop_inst%vf_patch                            , & ! Output: [real(r8) (:) ]  vernalization factor
-         yrop              =>    crop_inst%yrop_patch                          , & ! Output: [integer  (:) ]  year of planting (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
+         yrop              =>    crop_inst%yrop_patch                          , & ! Output: [integer  (:) ]  year of planting (introduced in CLM-Palm (Fan et al. 2015))
          peaklai           =>    cnveg_state_inst%peaklai_patch                  , & ! Output: [integer  (:) ] 1: max allowed lai; 0: not at max
          tlai              =>    canopystate_inst%tlai_patch                   , & ! Input:  [real(r8) (:) ]  one-sided leaf area index, no burying by snow
 
@@ -1550,8 +1554,8 @@ contains
          gddmaturity       =>    cnveg_state_inst%gddmaturity_patch            , & ! Output: [real(r8) (:) ]  gdd needed to harvest
          huileaf           =>    cnveg_state_inst%huileaf_patch                , & ! Output: [real(r8) (:) ]  heat unit index at leaf emergence
          huigrain          =>    cnveg_state_inst%huigrain_patch               , & ! Output: [real(r8) (:) ]  heat unit index needed to reach start of fruit fill
-         huilfmat          =>    cnveg_state_inst%huilfmat_patch               , & ! Output: [real(r8) (:) ]  heat unit index needed to reach canopy maturity (added by O.Dombrowski)
-         huiripe           =>    cnveg_state_inst%huiripe_patch                , & ! Output: [real(r8) (:) ]  heat unit index needed to reach start of fruit cell expansion (added by O.Dombrowski)
+         huilfmat          =>    cnveg_state_inst%huilfmat_patch               , & ! Output: [real(r8) (:) ]  heat unit index needed to reach canopy maturity
+         huiripe           =>    cnveg_state_inst%huiripe_patch                , & ! Output: [real(r8) (:) ]  heat unit index needed to reach start of fruit cell expansion
          bglfr             =>    cnveg_state_inst%bglfr_patch                  , & ! Output: [real(r8) (:) ]  background litterfall rate (1/s)
          bgtr              =>    cnveg_state_inst%bgtr_patch                   , & ! Output: [real(r8) (:) ]  background transfer growth rate (1/s)
          lgsf              =>    cnveg_state_inst%lgsf_patch                   , & ! Output: [real(r8) (:) ]  long growing season factor [0-1]
@@ -1563,10 +1567,10 @@ contains
          offset2_flag      =>    cnveg_state_inst%offset2_flag_patch           , & ! Output: [real(r8) (:) ]  orchard rotation flag
          onset_counter     =>    cnveg_state_inst%onset_counter_patch          , & ! Output: [real(r8) (:) ]  onset counter
          offset_counter    =>    cnveg_state_inst%offset_counter_patch         , & ! Output: [real(r8) (:) ]  offset counter
-         perennial         =>    pftcon%perennial                              , & ! Input:  binary flag for perennial crop phenology (1=perennial, 0=not perennial) (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
-         harvest_flag      =>    cnveg_state_inst%harvest_flag_patch           , & ! Output: [real(r8) (:)    ]  harvest flag (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
-         prune_flag        =>    cnveg_state_inst%prune_flag_patch             , & ! Output: [real(r8) (:)    ]  pruning flag for perennials (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
-         storage_flag      =>    cnveg_state_inst%storage_flag_patch           , & ! Output: [real(r8) (:)    ]  flag to switch to storage growth for perennials (added by O.Dombrowski)
+         perennial         =>    pftcon%perennial                              , & ! Input:  binary flag for perennial crop phenology (1=perennial, 0=not perennial) (introduced in CLM-Palm (Fan et al. 2015))
+         harvest_flag      =>    cnveg_state_inst%harvest_flag_patch           , & ! Output: [real(r8) (:)    ]  harvest flag (introduced in CLM-Palm (Fan et al. 2015))
+         prune_flag        =>    cnveg_state_inst%prune_flag_patch             , & ! Output: [real(r8) (:)    ]  pruning flag for perennials (introduced in CLM-Palm (Fan et al. 2015))
+         storage_flag      =>    cnveg_state_inst%storage_flag_patch           , & ! Output: [real(r8) (:)    ]  flag to switch to storage growth for perennials
          onset_gddflag     =>    cnveg_state_inst%onset_gddflag_patch          , & ! Output: [real(r8)  (:)   ]  onset freeze flag
          onset_gdd         =>    cnveg_state_inst%onset_gdd_patch              , & ! Output: [real(r8)  (:)   ]  onset growing degree days
          chill_day         =>    cnveg_state_inst%chill_day_patch              , & ! Output: [real(r8)  (:)   ] chilling days required for bud burst of fruit tree crops
@@ -1671,7 +1675,7 @@ contains
          g = patch%gridcell(p)
          h = inhemi(p)
 
-         if (perennial(ivt(p)) == 1._r8) then ! flags for perennial crop phenology (added by O.Dombrowski)
+         if (perennial(ivt(p)) == 1._r8) then ! flags for perennial crop phenology
 
                  ! prepare planting if .not. croplive
                  if (.not. croplive(p)) then
@@ -1754,7 +1758,6 @@ contains
                           ! Fruit trees are usually transplanted from nursery as small trees, code is adapted from the initiation for
                           ! deciduous trees and the transplanting of seedlings introduced in CLM-Palm (Fan et al. 2015),
                           ! initial gC m-2 is assigned to leaf, fine root and deadstem
-                          ! (added by O.Dombrowski)
                           if (transplant(ivt(p)) > 0._r8) then
                              leafc_xfer(p)  = transplant(ivt(p))
                           else
@@ -1802,7 +1805,7 @@ contains
                  if (croplive(p)) then
                     cphase(p) = 1._r8
                     ! days past planting determine orchard rotation once maximum lifetime is reached
-                    ! (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
+                    ! (introduced in CLM-Palm (Fan et al. 2015))
                     idpp = int(dayspyr)*(kyr-yrop(p)) + jday - idop(p)
                     if (season_decid(ivt(p)) == 1._r8) then
 
@@ -2200,7 +2203,7 @@ contains
          lfemerg           =>    pftcon%lfemerg                                , & ! Input:  
          grnfill           =>    pftcon%grnfill                               , & ! Input:  
 
-         perennial         =>    pftcon%perennial                              , & ! Input:  [integer (:)  ]  binary flag for perennial crop phenology (1=perennial, 0= not perennial) (added by O.Dombrowski)
+         perennial         =>    pftcon%perennial                              , & ! Input:  [integer (:)  ]  binary flag for perennial crop phenology (1=perennial, 0= not perennial)
          t_ref2m_min       =>    temperature_inst%t_ref2m_min_patch            , & ! Input:  [real(r8) (:) ]  daily minimum of average 2 m height surface air temperature (K)
          t10               =>    temperature_inst%t_a10_patch                  , & ! Input:  [real(r8) (:) ]  10-day running mean of the 2 m temperature (K)    
          a5tmin            =>    temperature_inst%t_a5min_patch                , & ! Input:  [real(r8) (:) ]  5-day running mean of min 2-m temperature         
@@ -2976,7 +2979,7 @@ contains
     ! tboas: indexed by patch%itype, which reaches the extra cover-crop PFTs 79/80
     allocate( minplantjday(0:mxpft,inSH)) ! minimum planting julian day
     allocate( maxplantjday(0:mxpft,inSH)) ! maximum planting julian day
-    allocate( maxharvjday(0:mxpft,inSH)) ! maximum harvest julian day (added by O.Dombrowski)
+    allocate( maxharvjday(0:mxpft,inSH)) ! maximum harvest julian day
 
     ! Julian day for the start of the year (mid-winter)
     jdayyrstart(inNH) =   1
@@ -3585,14 +3588,14 @@ contains
          lflitcn               =>    pftcon%lflitcn                                    , & ! Input:  leaf litter C:N (gC/gN)                           
          frootcn               =>    pftcon%frootcn                                    , & ! Input:  fine root C:N (gC/gN)                             
          graincn               =>    pftcon%graincn                                    , & ! Input:  grain C:N (gC/gN)                                 
-         perennial             =>    pftcon%perennial                                  , & ! Input: binary flag for perennial crop phenology (added by O.Dombrowski)
-         mulch_pruning         =>    pftcon%mulch_pruning                              , & ! Input: binary flag for exporting or mulching of pruning material (added by O.Dombrowski)
-         prune_fr              =>    pftcon%prune_fr                                   , & ! Input: fraction of deadstem biomass that is pruned (added by O.Dombrowski)
-         prune_flag            =>    cnveg_state_inst%prune_flag_patch                 , & ! Input: binary flag for pruning (added by O.Dombrowski)
-         harvest_flag          =>    cnveg_state_inst%harvest_flag_patch               , & ! Input:  [real(r8) (:) ]  harvest flag (added by O.Dombrowski)
+         perennial             =>    pftcon%perennial                                  , & ! Input: binary flag for perennial crop phenology
+         mulch_pruning         =>    pftcon%mulch_pruning                              , & ! Input: binary flag for exporting or mulching of pruning material
+         prune_fr              =>    pftcon%prune_fr                                   , & ! Input: fraction of deadstem biomass that is pruned
+         prune_flag            =>    cnveg_state_inst%prune_flag_patch                 , & ! Input: binary flag for pruning
+         harvest_flag          =>    cnveg_state_inst%harvest_flag_patch               , & ! Input:  [real(r8) (:) ]  harvest flag
 
          idop                  =>    cnveg_state_inst%idop_patch                       , & ! Output: [integer (:)]  date of planting
-         yrop                  =>    crop_inst%yrop_patch                              , & ! Output: [integer (:)]  year of planting (added by O.Dombrowski)
+         yrop                  =>    crop_inst%yrop_patch                              , & ! Output: [integer (:)]  year of planting
          croplive              =>    crop_inst%croplive_patch                          , & ! Output: [logical  (:) ]  Flag, true if planted, not harvested
          offset_flag           =>    cnveg_state_inst%offset_flag_patch                , & ! Input:  [real(r8) (:) ]  offset flag                                       
          offset2_flag          =>    cnveg_state_inst%offset2_flag_patch               , & ! Input:  [real(r8) (:) ]  orchard rotation flag
@@ -3735,7 +3738,7 @@ contains
 
          ! determine days past planting for pruning management
          idpp = int(dayspyr)*(kyr-yrop(p)) + jday - idop(p)
-         !incorporate a one-time harvest: annually for perennial crops (added by O.Dombrowski adopted based on CLM-Palm (Fan et al. 2015))
+         ! incorporate a one-time harvest: annually for perennial crops (based on CLM-Palm (Fan et al. 2015))
          !grain flux goes to food
          if (harvest_flag(p) == 1._r8)then
            if (perennial(ivt(p)) == 1._r8) then
@@ -3891,7 +3894,7 @@ contains
          ! offset2 is newly implemented for fruit trees, it initializes orchard
          ! rotation (complete harvest of all plant organs) after maximum
          ! lifespan is reached
-         ! (introduced in CLM-Palm (Fan et al. 2015), and adopted here by O.Dombrowski)
+         ! (introduced in CLM-Palm (Fan et al. 2015))
          if (offset2_flag(p) == 1._r8 .and. perennial(ivt(p)) == 1._r8) then
             ! Apply all harvest at the start of the year, otherwise will get
             ! error because of non zero delta mid-year for dribbler
@@ -4439,7 +4442,7 @@ contains
                               + grainn_to_food(p) * lf_flig(ivt(p)) * wtcol(p) * leaf_prof(p,j)
                         end if
 
-                        ! calculate pruning litter fluxes added by O.Dombrowski
+                        ! calculate pruning litter fluxes
                         ! and adapted based on CLM-Palm (Fan et al. 2015)
                         if ( perennial(ivt(p)) == 1._r8 .and. prune_flag(p) == 1._r8) then
                            if (mulch_pruning(ivt(p)) == 0._r8) then

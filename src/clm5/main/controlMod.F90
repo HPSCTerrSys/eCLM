@@ -328,15 +328,17 @@ contains
           call endrun(msg='ERROR finding clm_inparm namelist'//errMsg(sourcefile, __LINE__))
        end if
        ! tboas: read optional cfert_inparm namelist (default manure_CN_ratio=25 if absent)
-       rewind(unitn)
-       call shr_nl_find_group_name(unitn, 'cfert_inparm', status=ierr)
-       if (ierr == 0) then
-          read(unitn, cfert_inparm, iostat=ierr)
-          if (ierr /= 0) then
-             call endrun(msg='ERROR reading cfert_inparm namelist'//errMsg(sourcefile, __LINE__))
+       if (use_cfert) then
+          rewind(unitn)
+          call shr_nl_find_group_name(unitn, 'cfert_inparm', status=ierr)
+          if (ierr == 0) then
+             read(unitn, cfert_inparm, iostat=ierr)
+             if (ierr /= 0) then
+                call endrun(msg='ERROR reading cfert_inparm namelist'//errMsg(sourcefile, __LINE__))
+             end if
           end if
        end if
-       rewind(unitn)  ! tboas: rewind after cfert_inparm read
+       rewind(unitn)  ! tboas: rewind before reading clm_nitrogen
        call shr_nl_find_group_name(unitn, 'clm_nitrogen', status=ierr)
        if (ierr == 0) then
           read(unitn, clm_nitrogen, iostat=ierr)

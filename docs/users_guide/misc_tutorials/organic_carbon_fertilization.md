@@ -33,7 +33,8 @@ application, per PFT). Only the organic share of the manure carries
 carbon, so the C input is `manunitro × 1000 × (1 − manure_nh4_frac) ×
 manure_CN_ratio`.
 
-`use_cfert` requires prognostic crops (`use_crop = .true.`).
+`use_cfert` requires prognostic crops (`use_crop = .true.`) and the CN
+biogeochemistry model (`use_cn = .true.`).
 
 ## Inputs
 
@@ -43,7 +44,7 @@ In `&clm_inparm`:
 
 | Parameter        | Type    | Default   | Description                                                                                                                     |
 |------------------|---------|-----------|---------------------------------------------------------------------------------------------------------------------------------|
-| `use_cfert`      | logical | `.false.` | Enables organic carbon and nitrogen fertilization. Requires `use_crop = .true.`.                                                |
+| `use_cfert`      | logical | `.false.` | Enables organic carbon and nitrogen fertilization. Requires `use_crop = .true.` and `use_cn = .true.`.                         |
 | `use_fertilizer` | logical | `.false.` | Must be `.true.` for the standard 20-day mineral fertiliser schedule (including the ammonium fraction of manure) to be applied. |
 | `use_crop`       | logical | `.false.` | Prognostic crop model must be active.                                                                                           |
 

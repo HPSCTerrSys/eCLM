@@ -11,7 +11,7 @@ module CNVegCarbonStateType
   use shr_log_mod    , only : errMsg => shr_log_errMsg
   use pftconMod	     , only : noveg, npcropmin, pftcon, nc3crop, nc3irrig
   use clm_varcon     , only : spval, c3_r2, c4_r2, c14ratio
-  use clm_varctl     , only : iulog, use_cndv, use_crop
+  use clm_varctl     , only : iulog, use_cndv, use_crop, use_fruittree
   use decompMod      , only : bounds_type
   use abortutils     , only : endrun
   use spmdMod        , only : masterproc 
@@ -403,15 +403,17 @@ contains
        call hist_addfld1d (fname='DEADSTEMC_XFER', units='gC/m^2', &
             avgflag='A', long_name='dead stem C transfer', &
             ptr_patch=this%deadstemc_xfer_patch, default='inactive')    
-       this%deadstemc_soy_patch(begp:endp) = spval
-       call hist_addfld1d (fname='DEADSTEMC_SOY', units='gC/m^2', &
-            avgflag='A', long_name='dead stem C at start of year', &
-            ptr_patch=this%deadstemc_soy_patch, default='inactive')
+       if (use_fruittree) then
+          this%deadstemc_soy_patch(begp:endp) = spval
+          call hist_addfld1d (fname='DEADSTEMC_SOY', units='gC/m^2', &
+               avgflag='A', long_name='dead stem C at start of year', &
+               ptr_patch=this%deadstemc_soy_patch, default='inactive')
 
-       this%deadstemc_storage_soy_patch(begp:endp) = spval
-       call hist_addfld1d (fname='DEADSTEMC_STORAGE_SOY', units='gC/m^2', &
-            avgflag='A', long_name='dead stem C storage at start of year', &
-            ptr_patch=this%deadstemc_storage_soy_patch, default='inactive')
+          this%deadstemc_storage_soy_patch(begp:endp) = spval
+          call hist_addfld1d (fname='DEADSTEMC_STORAGE_SOY', units='gC/m^2', &
+               avgflag='A', long_name='dead stem C storage at start of year', &
+               ptr_patch=this%deadstemc_storage_soy_patch, default='inactive')
+       end if
 
        this%livecrootc_patch(begp:endp) = spval
        call hist_addfld1d (fname='LIVECROOTC', units='gC/m^2', &
@@ -955,14 +957,6 @@ contains
                 this%leafc_storage_patch(p)  = 0._r8
                 this%frootc_patch(p)         = 0._r8            
                 this%frootc_storage_patch(p) = 0._r8    
-!                if (pftcon%perennial(patch%itype(p)) == 1._r8 .and. pftcon%woody(patch%itype(p)) == 1._r8) then
-!                   this%leafc_patch(p)          = 0._r8
-!                   this%leafc_storage_patch(p)  = cnvegcstate_const%initial_vegC * ratio
-!                   this%frootc_patch(p)         = 0._r8
-!                   this%frootc_storage_patch(p) = cnvegcstate_const%initial_vegC * ratio
-!                   this%deadstemc_soy_patch(p)  = 0._r8
-!                   this%deadstemc_storage_soy_patch(p) = 0._r8
-!                end if
              else
                 this%leafc_patch(p)          = 0._r8
                 this%leafc_storage_patch(p)  = cnvegcstate_const%initial_vegC * ratio   
@@ -985,10 +979,10 @@ contains
           this%livestemc_xfer_patch(p)    = 0._r8 
 
           if (pftcon%woody(patch%itype(p)) == 1._r8) then
-             if (patch%itype(p) < npcropmin)then ! (added by O.Dombrowski)
+             if (patch%itype(p) < npcropmin)then
              this%deadstemc_patch(p) = 0.1_r8 * ratio
              else
-                this%deadstemc_patch(p) = 0._r8 ! (added by O.Dombrowski)
+                this%deadstemc_patch(p) = 0._r8
              end if
           else
              this%deadstemc_patch(p) = 0._r8 
@@ -1213,13 +1207,15 @@ contains
             dim1name='pft', long_name='', units='', &
             interpinic_flag='interp', readvar=readvar, data=this%deadstemc_xfer_patch) 
 
-       call restartvar(ncid=ncid, flag=flag, varname='deadstemc_soy', xtype=ncd_double,  &
-            dim1name='pft', long_name='', units='', &
-            interpinic_flag='interp', readvar=readvar, data=this%deadstemc_soy_patch)
+       if (use_fruittree) then
+          call restartvar(ncid=ncid, flag=flag, varname='deadstemc_soy', xtype=ncd_double,  &
+               dim1name='pft', long_name='', units='', &
+               interpinic_flag='interp', readvar=readvar, data=this%deadstemc_soy_patch)
 
-       call restartvar(ncid=ncid, flag=flag, varname='deadstemc_storage_soy', xtype=ncd_double,  &
-            dim1name='pft', long_name='', units='', &
-            interpinic_flag='interp', readvar=readvar, data=this%deadstemc_storage_soy_patch)
+          call restartvar(ncid=ncid, flag=flag, varname='deadstemc_storage_soy', xtype=ncd_double,  &
+               dim1name='pft', long_name='', units='', &
+               interpinic_flag='interp', readvar=readvar, data=this%deadstemc_storage_soy_patch)
+       end if
        call restartvar(ncid=ncid, flag=flag, varname='livecrootc', xtype=ncd_double,  &
             dim1name='pft', long_name='', units='', &
             interpinic_flag='interp', readvar=readvar, data=this%livecrootc_patch) 
@@ -1306,8 +1302,10 @@ contains
                 ! tboas-fix: the perennial reference pools are expressed on the
                 ! same scale as deadstemc and are compared against it in the
                 ! pruning/harvest calculation, so they must be rescaled too.
-                this%deadstemc_soy_patch(i) = this%deadstemc_soy_patch(i) * 10._r8
-                this%deadstemc_storage_soy_patch(i) = this%deadstemc_storage_soy_patch(i) * 10._r8
+                if (use_fruittree) then
+                   this%deadstemc_soy_patch(i) = this%deadstemc_soy_patch(i) * 10._r8
+                   this%deadstemc_storage_soy_patch(i) = this%deadstemc_storage_soy_patch(i) * 10._r8
+                end if
              end do
           else if (spinup_state == 2 .and. restart_file_spinup_state <= 1 )then
              if (spinup_state == 2 .and. restart_file_spinup_state <= 1 )then
@@ -1318,8 +1316,10 @@ contains
                    this%deadstemc_patch(i) = this%deadstemc_patch(i) / 10._r8
                    this%deadcrootc_patch(i) = this%deadcrootc_patch(i) / 10._r8
                    ! tboas-fix: keep the perennial reference pools on the same scale
-                   this%deadstemc_soy_patch(i) = this%deadstemc_soy_patch(i) / 10._r8
-                   this%deadstemc_storage_soy_patch(i) = this%deadstemc_storage_soy_patch(i) / 10._r8
+                   if (use_fruittree) then
+                      this%deadstemc_soy_patch(i) = this%deadstemc_soy_patch(i) / 10._r8
+                      this%deadstemc_storage_soy_patch(i) = this%deadstemc_storage_soy_patch(i) / 10._r8
+                   end if
                 end do
              end if
           end if
@@ -1426,12 +1426,11 @@ contains
                    ! on the first), so the soy/fruit-tree reference pools were
                    ! reset on the wrong patches.
                    l = patch%landunit(i)
-                   if (lun%itype(l) == istcrop .and. pftcon%perennial(patch%itype(i)) == 1._r8) then
+                   if (use_fruittree .and. lun%itype(l) == istcrop .and. pftcon%perennial(patch%itype(i)) == 1._r8) then
                      this%deadstemc_soy_patch(i) = 0._r8
                      this%deadstemc_storage_soy_patch(i) = 0._r8
                    end if
-                   if (lun%itype(l) == istsoil  .or. patch%itype(i) == nc3crop .or. patch%itype(i) == nc3irrig) then!.or. &
-!                      (lun%itype(l) == istcrop .and. pftcon%perennial(patch%itype(i)) == 1._r8)) then ! (added by O.Dombrowski)
+                   if (lun%itype(l) == istsoil  .or. patch%itype(i) == nc3crop .or. patch%itype(i) == nc3irrig) then
                       if ( present(num_reseed_patch) ) then
                          num_reseed_patch = num_reseed_patch + 1
                          filter_reseed_patch(num_reseed_patch) = i

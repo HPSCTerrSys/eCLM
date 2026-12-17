@@ -74,8 +74,8 @@ In the `&clm_inparm` group:
 | `use_fruittree`    | logical | `.false.` | Activates the fruit-tree phenology and expects `apple` / `irrigated_apple` at PFTs 35/36.                                         |
 | `use_grainproduct` | logical | `.false.` | Set to `.true.` to route harvested fruit/grain carbon and nitrogen to the crop product pools instead of returning them to litter. |
 
- `use_crop = .true.` and `use_cn = .true.` are required as for any
-prognostic crop simulation.
+`use_fruittree = .true.` requires `use_grainproduct = .true.`,
+`use_crop = .true.` and `use_cn = .true.`.
 
 Example `lnd_in`-section with namelist parameters that are relevant
 for fruit-tree phenology:

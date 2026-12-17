@@ -174,7 +174,7 @@ contains
          ! The previous sum() included inactive patches, so the balance term and
          ! the flux actually applied could disagree.
          col_fertc = 0._r8
-         if (use_crop .and. use_cfert) then
+         if (use_cfert) then
             do pi = 1, col%npatches(c)
                p = col%patchi(c) + pi - 1
                if (patch%active(p)) col_fertc = col_fertc + fertC_patch(p) * patch%wtcol(p)
@@ -227,7 +227,7 @@ contains
          write(iulog,*)'gpp                      = ',gpp(c)*dt
          ! tboas-fix: recompute over active patches only, matching the balance term
          col_fertc = 0._r8
-         if (use_crop .and. use_cfert) then
+         if (use_cfert) then
             do pi = 1, col%npatches(c)
                p = col%patchi(c) + pi - 1
                if (patch%active(p)) col_fertc = col_fertc + fertC_patch(p) * patch%wtcol(p)
@@ -329,8 +329,8 @@ contains
          ! pools directly (CNNDynamicsMod::CNCSoilFert) rather than through the
          ! mineral pool, so it is an external input that the balance must know
          ! about. Aggregate exactly as CNCSoilFert does: active patches only.
-         col_fertn = 0._r8
-         if (use_crop .and. use_cfert) then
+         if (use_cfert) then
+            col_fertn = 0._r8
             do pi = 1, col%npatches(c)
                p = col%patchi(c) + pi - 1
                if (patch%active(p)) col_fertn = col_fertn + fertN_patch(p) * patch%wtcol(p)
@@ -390,8 +390,8 @@ contains
          write(iulog,*)'inputs,ffix,nfix,ndep    = ',ffix_to_sminn(c)*dt,nfix_to_sminn(c)*dt,ndep_to_sminn(c)*dt
          write(iulog,*)'outputs,ffix,nfix,ndep   = ',smin_no3_leached(c)*dt, smin_no3_runoff(c)*dt,f_n2o_nit(c)*dt
          ! tboas-fix: the organic manure N input, aggregated as in CNCSoilFert
-         col_fertn = 0._r8
-         if (use_crop .and. use_cfert) then
+         if (use_cfert) then
+            col_fertn = 0._r8
             do pi = 1, col%npatches(c)
                p = col%patchi(c) + pi - 1
                if (patch%active(p)) col_fertn = col_fertn + fertN_patch(p) * patch%wtcol(p)
