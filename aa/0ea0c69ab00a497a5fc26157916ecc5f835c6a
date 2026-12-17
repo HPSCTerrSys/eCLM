@@ -1,0 +1,66 @@
+src/clm5/biogeochem/CNNDynamicsMod.F90
+  s_6c99dd3791242d::t_89cb5ded5856a8 310
+src/clm5/biogeochem/CNVegStateType.F90
+  s_6c99dd3791242d::t_7b57852398f88d 39-40,108-110
+docs/users_guide/misc_tutorials/cover_crops_and_crop_rotation.md
+  s_6c99dd3791242d::t_f48f4bbe2f6712 25-26
+docs/users_guide/misc_tutorials/organic_carbon_fertilization.md
+  s_6c99dd3791242d::t_7049e23c02133d 36-37,47
+docs/users_guide/misc_tutorials/fruit_trees.md
+  s_6c99dd3791242d::t_2015f9dc25a542 77-78
+src/clm5/main/pftconMod.F90
+  s_6c99dd3791242d::t_cd89f5d29bdad2 190-195,201,204,223-224,230-232
+src/clm5/biogeochem/NutrientCompetitionFlexibleCNMod.F90
+  s_6c99dd3791242d::t_7b57852398f88d 327,555,887
+  s_6c99dd3791242d::t_0646e57b281494 1898
+src/clm5/biogeochem/CNMRespMod.F90
+  s_6c99dd3791242d::t_7b57852398f88d 268
+src/clm5/biogeochem/CNCIsoFluxMod.F90
+  s_6c99dd3791242d::t_67f90c9c24d260 1252-1253
+  s_6c99dd3791242d::t_15901610dc9b4d 478-481
+src/clm5/biogeochem/CNVegStructUpdateMod.F90
+  s_6c99dd3791242d::t_52d454246eb3b2 101
+  s_6c99dd3791242d::t_7b57852398f88d 100
+src/clm5/biogeochem/CNGRespMod.F90
+  s_6c99dd3791242d::t_7b57852398f88d 151
+src/clm5/biogeochem/CNVegCarbonFluxType.F90
+  s_6c99dd3791242d::t_7b57852398f88d 282-283
+  s_6c99dd3791242d::t_cc190f844717c5 20,856,1290-1295,2951-2955,2957-2961,3136-3140,3142-3146,3302-3312,3587-3591,3593-3597
+src/clm5/main/controlMod.F90
+  s_6c99dd3791242d::t_056e92e2953e15 331-338,341
+src/clm5/biogeochem/CNPhenologyMod.F90
+  s_6c99dd3791242d::t_a9d0387759f1a1 320-326
+  s_6c99dd3791242d::t_3d054a8246eff2 355-359
+  s_6c99dd3791242d::t_cd89f5d29bdad2 95,1520-1521,1549,1557-1558,1570-1573,1678,1808,2206,2982,3591-3595,3598,3897,4445
+  s_6c99dd3791242d::t_b12005917a9ac4 3741
+src/clm5/biogeochem/CNBalanceCheckMod.F90
+  s_6c99dd3791242d::t_6160a89315b2d5 177,230,332-333,393-394
+src/clm5/biogeochem/CNFUNMod.F90
+  s_6c99dd3791242d::t_e01e87bbd0c9e9 1198-1199
+src/clm5/biogeochem/CNNStateUpdate1Mod.F90
+  s_6c99dd3791242d::t_7b57852398f88d 172,202,209-210,271,307
+src/clm5/biogeochem/CNCStateUpdate1Mod.F90
+  s_6c99dd3791242d::t_7b57852398f88d 273,296,301-302,332,401,406,435,453,472,504
+src/clm5/biogeochem/CNGapMortalityMod.F90
+  s_6c99dd3791242d::t_9d6894c23fcc47 239
+src/clm5/biogeochem/CNVegCarbonStateType.F90
+  s_6c99dd3791242d::t_664e24f99edcba 14,406-416,982,985,1210-1213,1215-1218,1305-1308,1319-1322,1429,1433
+src/clm5/biogeochem/CNVegNitrogenFluxType.F90
+  s_6c99dd3791242d::t_7b57852398f88d 218-219,972-973
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa0ea0c69ab00a497a5fc26157916ecc5f835c6a",
+  "prompts": {},
+  "sessions": {
+    "s_6c99dd3791242d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7bf3abb0ffeSCqlwRD5c0EV1p",
+        "model": "deepseek-v4.1-flash-at-hzdr"
+      },
+      "human_author": "Johannes Keller <jo.keller@fz-juelich.de>"
+    }
+  }
+}
