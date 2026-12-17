@@ -430,7 +430,7 @@ contains
     allocate(this%fert_patch                                (begp:endp)) ; this%fert_patch                                (:) = nan
     ! tboas-fix: always allocated (and zeroed) so the associate pointer in
     ! CNPhenologyMod is valid even when use_cfert = .false.
-    allocate(this%fertN_patch                               (begp:endp)) ; this%fertN_patch                               (:) = 0.0_r8
+    allocate(this%fertN_patch                               (begp:endp)) ; this%fertN_patch                               (:) = nan
     allocate(this%fert_counter_patch                        (begp:endp)) ; this%fert_counter_patch                        (:) = nan
     allocate(this%soyfixn_patch                             (begp:endp)) ; this%soyfixn_patch                             (:) = nan
     allocate(this%prunen_to_litter_patch                    (begp:endp)) ; this%prunen_to_litter_patch                    (:) = nan
