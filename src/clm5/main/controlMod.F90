@@ -572,6 +572,21 @@ contains
        end if
     end if
 
+    if (use_cfert .and. .not. (use_crop .and. use_cn)) then
+      call endrun(msg=' ERROR: use_cfert requires use_crop=.true and use_cn=.true..'//&
+        errMsg(sourcefile, __LINE__))
+    end if
+
+    if (use_covercropping .and. .not. (use_crop .and. use_cn)) then
+      call endrun(msg=' ERROR: use_covercropping requires use_crop=.true. and use_cn=.true.'//&
+        errMsg(sourcefile, __LINE__))
+    end if
+
+    if (use_fruittree .and. .not. (use_crop .and. use_cn)) then
+      call endrun(msg=' ERROR: use_fruittree requires use_crop=.true. and use_cn=.true.'//&
+        errMsg(sourcefile, __LINE__))
+    end if
+
     if (masterproc) then
        write(iulog,*) 'Successfully initialized run control settings'
        write(iulog,*)
