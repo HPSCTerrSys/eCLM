@@ -1,0 +1,14 @@
+src/clm5/biogeochem/CNFireEmissionsMod.F90
+  h_2252a470ce872f 49,59,69-74,76,79-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7134158e54572a7a7a911d114f2eab1ae933e2e9",
+  "prompts": {},
+  "humans": {
+    "h_2252a470ce872f": {
+      "author": "Johannes Keller <jo.keller@fz-juelich.de>"
+    }
+  }
+}
