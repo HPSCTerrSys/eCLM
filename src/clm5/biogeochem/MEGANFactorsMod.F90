@@ -92,7 +92,7 @@ contains
     use ncdio_pio, only : ncd_pio_openfile,ncd_inqdlen
     use pio, only : pio_inq_varid,pio_get_var,file_desc_t,pio_closefile
     use fileutils   , only : getfil
-    use clm_varpar  , only : mxpft
+    use clm_varpar  , only : mxpft_surf   ! tboas: the MEGAN file covers the surface PFTs 1:78
     !
     ! !ARGUMENTS:
     character(len=*),intent(in) :: filename ! MEGAN factors input file
@@ -124,8 +124,8 @@ contains
     call ncd_inqdlen( ncid, dimid, n_classes, name='Class_Num')
     call ncd_inqdlen( ncid, dimid, n_patchs, name='PFT_Num')
 
-    if ( n_patchs /= mxpft )then
-       call endrun(msg='PFT_Num does NOT equal mxpft: '//errMsg(sourcefile, __LINE__))
+    if ( n_patchs /= mxpft_surf )then
+       call endrun(msg='PFT_Num does NOT equal mxpft_surf: '//errMsg(sourcefile, __LINE__))
     end if
     npfts = n_patchs
 
@@ -155,7 +155,7 @@ contains
     call  bld_hash_table_indices( comp_names )
     do i=1,n_comps
        start=(/i,1/)
-       count=(/1,mxpft/) 
+       count=(/1,n_patchs/) 
        ierr = pio_get_var( ncid, comp_ef_vid,  start, count, comp_factors )
        start=(/class_nums(i),1/)
        ierr = pio_get_var( ncid, class_ef_vid, start, count, class_factors  )

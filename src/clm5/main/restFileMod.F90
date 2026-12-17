@@ -647,8 +647,8 @@ contains
     ! Add global metadata defining patch types
     !
     ! !USES:
-    use clm_varpar, only : natpft_lb, mxpft, cft_lb, cft_ub
-    use pftconMod , only : pftname_len, pftname
+    use clm_varpar, only : natpft_lb, cft_lb, cft_ub
+    use pftconMod , only : pftname_len, pftname, npft_last   ! tboas
     !
     ! !ARGUMENTS:
     type(file_desc_t), intent(inout) :: ncid ! local file id
@@ -661,7 +661,7 @@ contains
     character(len=*), parameter :: subname = 'restFile_add_ipft_metadata'
     !-----------------------------------------------------------------------
     
-    do ptype = natpft_lb, mxpft
+    do ptype = natpft_lb, npft_last   ! tboas: only PFTs on the parameter file
        attname = att_prefix // pftname(ptype)
        call ncd_putatt(ncid, ncd_global, attname, ptype)
     end do

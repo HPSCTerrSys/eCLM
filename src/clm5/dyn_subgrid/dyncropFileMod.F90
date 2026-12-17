@@ -179,6 +179,10 @@ contains
 
        if (lun%itype(l) == istcrop) then
           m = patch%itype(p)
+          ! tboas: a patch switched to an extra cover-crop PFT (79/80) has no CFT
+          ! slot; take the CFT the column was created for (col itype = istcrop*100 + cft).
+          ! Patches inside the CFT range keep the previous behaviour.
+          if (m > cft_ub) m = col%itype(c) - istcrop*100
 
           ! The following assumes there is a single CFT on each crop column. The
           ! error-check with col_set helps ensure this is the case.

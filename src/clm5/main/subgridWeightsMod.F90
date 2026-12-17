@@ -833,7 +833,7 @@ contains
     !
     ! !USES:
     use landunit_varcon, only : istsoil, istcrop
-    use clm_varpar, only : natpft_lb, cft_lb
+    use clm_varpar, only : natpft_lb, cft_lb, cft_ub
     !
     ! !ARGUMENTS:
     type(bounds_type), intent(in) :: bounds
@@ -862,8 +862,12 @@ contains
           ptype_1indexing = ptype + (1 - natpft_lb)
           subgrid_weights_diagnostics%pct_nat_pft(g, ptype_1indexing) = patch%wtlunit(p) * 100._r8
        else if (lun%itype(l) == istcrop) then
-          ptype_1indexing = ptype + (1 - cft_lb)
-          subgrid_weights_diagnostics%pct_cft(g, ptype_1indexing) = patch%wtlunit(p) * 100._r8
+          ! tboas: an extra cover-crop PFT (79/80) has no PCT_CFT slot and is not
+          ! counted here; the IVT history field shows the active crop type.
+          if (ptype <= cft_ub) then
+             ptype_1indexing = ptype + (1 - cft_lb)
+             subgrid_weights_diagnostics%pct_cft(g, ptype_1indexing) = patch%wtlunit(p) * 100._r8
+          end if
        end if
     end do
 

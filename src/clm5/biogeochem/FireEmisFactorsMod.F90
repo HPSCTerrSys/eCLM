@@ -96,7 +96,7 @@ contains
     use ncdio_pio, only : ncd_pio_openfile,ncd_inqdlen
     use pio, only : pio_inq_varid,pio_get_var,file_desc_t,pio_closefile
     use fileutils   , only : getfil
-    use clm_varpar  , only : mxpft
+    use clm_varpar  , only : mxpft_surf   ! tboas: the file covers the surface PFTs
 !
 ! !ARGUMENTS:
     character(len=*),intent(in) :: filename ! FireEmis factors input file
@@ -127,7 +127,7 @@ contains
     call ncd_inqdlen( ncid, dimid, n_pfts, name='PFT_Num')
 
     npfts = n_pfts
-    if ( npfts /= mxpft .and. npfts /= 16 )then
+    if ( npfts /= mxpft_surf .and. npfts /= 16 )then
        call endrun('Number of PFTs on fire emissions file is NOT correct. Its neither the total number of PFTS nor 16')
     end if
 

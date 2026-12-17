@@ -44,7 +44,9 @@ contains
 
     use shr_fire_emis_mod,  only : shr_fire_emis_factors_file
     use FireEmisFactorsMod, only : fire_emis_factors_init, fire_emis_factors_get
-    use clm_varpar,         only : numpft
+    use clm_varpar,         only : numpft, mxpft
+    use pftconMod,          only : nc3crop   ! tboas
+    use clm_varctl,         only : use_covercropping
 
     implicit none
 
@@ -54,6 +56,7 @@ contains
 
     ! local vars
     integer :: nmech, nemis
+    integer :: emis_mxpft
     real(r8) :: factors(numpft)
     real(r8) :: molec_wght
     type(shr_fire_emis_comp_t), pointer :: emis_cmp
@@ -63,10 +66,20 @@ contains
     call fire_emis_factors_init( shr_fire_emis_factors_file )
 
     emis_cmp => shr_fire_emis_linkedlist
+    if (use_covercropping) then
+      ! tboas: sized to mxpft because patch%itype reaches the extra cover-crop PFTs (79/80)
+      emis_mxpft = mxpft
+    else
+      emis_mxpft = numpft
+    end if
     do while(associated(emis_cmp))
-       allocate(emis_cmp%emis_factors(numpft))
+       allocate(emis_cmp%emis_factors(emis_mxpft))
        call fire_emis_factors_get( trim(emis_cmp%name), factors, molec_wght )
-       emis_cmp%emis_factors = factors*1.e-3_r8 ! convert g/kg dry fuel to kg/kg
+       emis_cmp%emis_factors(1:numpft) = factors*1.e-3_r8 ! convert g/kg dry fuel to kg/kg
+       if (use_covercropping) then
+         ! PFTs (79/80) take the generic crop (c3_crop) factor.
+         emis_cmp%emis_factors(numpft+1:emis_mxpft) = emis_cmp%emis_factors(nc3crop)
+       end if
        emis_cmp%molec_weight = molec_wght
        emis_cmp => emis_cmp%next_emiscomp
     enddo

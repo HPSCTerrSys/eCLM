@@ -150,7 +150,7 @@ contains
     ! !USES:
     use clm_varctl , only : irrigate
     use clm_varpar , only : cft_lb, cft_ub, cft_size
-    use pftconMod  , only : nc3crop, nc3irrig, npcropmax, pftcon
+    use pftconMod  , only : nc3crop, nc3irrig, pftcon
     !
     ! !ARGUMENTS:
 
@@ -200,9 +200,11 @@ contains
           ! plus             irrigated crop pfts from nc3irrig to npcropmax,
           !                  stride 2
           ! where stride 2 means "every other"
-          wt_cft(g, nc3crop:npcropmax-1:2) = &
-               wt_cft(g, nc3crop:npcropmax-1:2) + wt_cft(g, nc3irrig:npcropmax:2)
-          wt_cft(g, nc3irrig:npcropmax:2)  = 0._r8
+          ! tboas: cft_ub (last CFT with surface area) instead of npcropmax, which
+          ! includes the extra cover-crop PFTs that have no surface slot
+          wt_cft(g, nc3crop:cft_ub-1:2) = &
+               wt_cft(g, nc3crop:cft_ub-1:2) + wt_cft(g, nc3irrig:cft_ub:2)
+          wt_cft(g, nc3irrig:cft_ub:2)  = 0._r8
        end do
 
        call check_sums_equal_1(wt_cft, begg, 'wt_cft', subname//': irrigation')
@@ -219,7 +221,7 @@ contains
     end if
 
     do g = begg, endg
-       do m = 1, npcropmax
+       do m = 1, cft_ub   ! tboas: cft_ub, see above
           if (m /= pftcon%mergetoclmpft(m)) then
              wt_cft_to = wt_cft(g, pftcon%mergetoclmpft(m))
              wt_cft_from = wt_cft(g, m)
