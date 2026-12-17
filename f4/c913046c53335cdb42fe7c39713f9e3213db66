@@ -1,0 +1,14 @@
+src/clm5/main/controlMod.F90
+  h_2252a470ce872f 575-589
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4c913046c53335cdb42fe7c39713f9e3213db66",
+  "prompts": {},
+  "humans": {
+    "h_2252a470ce872f": {
+      "author": "Johannes Keller <jo.keller@fz-juelich.de>"
+    }
+  }
+}
